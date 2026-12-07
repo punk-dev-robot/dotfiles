@@ -1,0 +1,11 @@
+# Fallback browser defaults, read after ~/.config/mimeapps.list but before the
+# packaged /usr/share/applications/mimeapps.list (omarchy-settings >= 4.6 ships
+# http/https=google-chrome.desktop there). ~/.config/mimeapps.list stays
+# unmanaged (runtime churn, see .dotter/global.toml); if its http line is lost,
+# omarchy-cmd-default-browser / xdg-mime land here instead of on Chrome.
+# url-open = Notion/Linear/Meet/WhatsApp router, everything else to Zen.
+[Default Applications]
+x-scheme-handler/http=url-open.desktop;zen.desktop;
+x-scheme-handler/https=url-open.desktop;zen.desktop;
+text/html=zen.desktop;
+application/xhtml+xml=zen.desktop;

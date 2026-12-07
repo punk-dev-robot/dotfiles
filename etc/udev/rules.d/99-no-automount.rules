@@ -1,0 +1,13 @@
+# Removable disks that must not automount (Omarchy 4.6: udiskie -> omarchy-drive-automount).
+# omarchy-drive-automount mounts/unlocks only when UDisks reports HintAuto=true and HintIgnore=false;
+# UDisks reads both from these udev properties. For an unlocked LUKS cleartext device it uses the
+# hints of the encrypted backing device, so LUKS containers are keyed by their LUKS UUID.
+# Rules carried over from the retired udiskie config (KUB-122). Apply after editing:
+#   sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=block --action=change
+
+# No automount/unlock prompt, still visible in Files (ext_backup_1/2 are LUKS containers).
+SUBSYSTEM=="block", ENV{ID_FS_UUID}=="10102a53-77e0-4483-95c0-94de5ca315d4|813aad98-2694-4a46-99cf-7e927f427cae|98181411-09c6-4c66-9a11-51b7268cfc20", ENV{UDISKS_AUTO}="0"
+
+# btrbk backup disk: ignored entirely (mounted by mnt-usb_backups.{mount,automount}).
+# 481480d8 = btrfs inside; 13448866 = its LUKS container (usb_backups, from the old crypttab).
+SUBSYSTEM=="block", ENV{ID_FS_UUID}=="481480d8-e1d3-40f0-b1d6-05dee9849a62|13448866-b6c6-4bd1-9485-8662c54956ea", ENV{UDISKS_AUTO}="0", ENV{UDISKS_IGNORE}="1"

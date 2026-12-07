@@ -103,7 +103,6 @@ ext_base = [
   "npm/node_modules/@d3ara1n/pi-context-include/src/index.ts",
   "extensions/punk-steering/index.ts",
   "npm/node_modules/@gotgenes/pi-anthropic-auth/src/index.ts",
-  "npm/node_modules/pi-multi-account/index.ts",
   "npm/node_modules/pi-advisor-flow/dist/index.js",
 ]
 ext_web = ["npm/node_modules/pi-web-access/dist/index.js"]
@@ -174,8 +173,6 @@ depends = ["base"]
 "config/omarchy/firefoxpwa/personal" = "~/.local/share/firefoxpwa/profiles/01M2V2Q10Z6MSNXPKXKXWCBK54"
 # KUB-111 follow-up: imv keybinds; Ctrl+E annotates in satty (omarchy default calls the dropped tensaku).
 "config/omarchy/imv/config" = "~/.config/imv/config"
-# KUB-122: udiskie device rules (omarchy autostarts udiskie; config.yml is read regardless of its flags).
-"config/omarchy/udiskie" = "~/.config/udiskie"
 "config/omarchy/wireplumber" = "~/.config/wireplumber" # pro-audio profile + disable unused mics
 "config/omarchy/easyeffects" = "~/.local/share/easyeffects" # 8.x preset dir; it migrates+trashes ~/.config/easyeffects/{input,output}
 
@@ -199,3 +196,5 @@ depends = ["omarchy"]
 "etc/systemd/system/notify-success@.service" = { target = "/etc/systemd/system/notify-success@.service", type = "template", owner = "root" }
 "etc/systemd/system/containerd-cleanup.service" = { target = "/etc/systemd/system/containerd-cleanup.service", type = "template", owner = "root" }
 "etc/systemd/system/containerd-cleanup.timer" = { target = "/etc/systemd/system/containerd-cleanup.timer", type = "template", owner = "root" }
+# KUB-122 rules after Omarchy 4.6 replaced udiskie with omarchy-drive-automount (reads UDisks hints only).
+"etc/udev/rules.d/99-no-automount.rules" = { target = "/etc/udev/rules.d/99-no-automount.rules", type = "template", owner = "root" }

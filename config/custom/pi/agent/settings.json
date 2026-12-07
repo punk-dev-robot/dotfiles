@@ -19,7 +19,7 @@
       ]
     },
     "npm:pi-caveman",
-    "npm:pi-mcp-adapter@2.32.1",
+    "npm:pi-mcp-adapter",
     "npm:pi-advisor-flow",
     "npm:@ogulcancelik/pi-herdr",
     "npm:pi-web-access",
@@ -30,23 +30,22 @@
       ]
     },
     "npm:@plannotator/pi-extension",
-    "npm:@firstpick/pi-extension-tools",
     "npm:pi-skills-manager",
     "npm:@d3ara1n/pi-context-include",
     "npm:@henryqw/pi-task-models",
     "git:github.com/punk-dev-robot/pi-otel@feat/KUB-171-herdsman-agent-attrs",
-    "npm:pi-herdsman",
     "npm:pi-ask-user",
-    "npm:pi-multi-account",
     "npm:@gotgenes/pi-anthropic-auth",
     "git:github.com/punk-dev-robot/pi-pstack-herdsman@kub-176-herdsman-026-compat",
     "npm:pi-open-tui",
     "npm:pi-tool-display",
     "npm:@capdiem/pi-todo",
-    "npm:pi-prs"
+    "npm:pi-prs",
+    "../../../dev/oss/pi-herdsman.fix-coordinator-pane-shell-race"
   ],
   "extensions": [
-    "-builtin:mcp"
+    "-builtin:mcp",
+    "!extensions/omarchy/**"
   ],
   "defaultTools": [
     "+codemode"
@@ -63,8 +62,7 @@
       "maxRetries": 0
     }
   },
-  "lastChangelogVersion": "1.2.0",
-  "showCacheMissNotices": false,
+  "lastChangelogVersion": "1.8.0",
   "defaultProvider": "anthropic",
   "defaultModel": "claude-opus-5-5",
   "defaultThinkingLevel": "high",
@@ -112,5 +110,27 @@
       "metrics": false,
       "logs": true
     }
+  },
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:@pi-kaush/pi-double-paste@0.1.0\",\"scope\":\"user\"}": "0.1.0",
+    "{\"source\":\"npm:pi-image-tools\",\"scope\":\"user\"}": "1.4.0",
+    "{\"source\":\"npm:pi-rtk-optimizer\",\"scope\":\"user\"}": "0.9.0",
+    "{\"source\":\"npm:pine-of-glass\",\"scope\":\"user\"}": "0.18.4",
+    "{\"source\":\"npm:pi-mcp-adapter@2.32.1\",\"scope\":\"user\"}": "2.32.1",
+    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.18.1",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-herdsman\",\"scope\":\"user\"}": "0.57.0",
+    "{\"source\":\"npm:pi-multi-account\",\"scope\":\"user\"}": "1.28.1",
+    "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.7.0",
+    "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.10",
+    "{\"source\":\"npm:pi-tool-display\",\"scope\":\"user\"}": "0.5.0",
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
+    "{\"source\":\"../../../dev/oss/pi-herdsman.fix-coordinator-pane-shell-race\",\"scope\":\"user\"}": "0.57.0"
+  },
+  "notices": {
+    "cacheMisses": false,
+    "cacheWarming": false,
+    "compactionCosts": false,
+    "reasoningDrops": false
   }
 }

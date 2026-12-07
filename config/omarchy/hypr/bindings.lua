@@ -11,6 +11,7 @@
 for _, k in ipairs({
   "SUPER + J",                    -- omarchy: toggle split, unused; J stays focus-down only
   "SUPER + L",                    -- omarchy: 2-way layout toggle; ours is SUPER+ALT+L (3-way)
+  "SUPER + ALT + L", "XF86Display", -- omarchy: layout cycle back/forward; clobbers our cycle's state files
   "SUPER + LEFT", "SUPER + RIGHT", "SUPER + UP", "SUPER + DOWN", -- omarchy: directional focus -> resize
   "SUPER + TAB",                  -- omarchy: next workspace (e+1) -> former workspace
   "SUPER + CTRL + TAB",           -- omarchy: former-workspace alias, redundant with SUPER+TAB
@@ -40,7 +41,12 @@ for _, k in ipairs({
   "SUPER + SHIFT + C", "SUPER + SHIFT + E", "SUPER + SHIFT + Y", "SUPER + SHIFT + X", "SUPER + SHIFT + P", -- omarchy: Chromium webapps (HEY, YouTube, X, Photos) -> Zen taskbar tabs on own keys
   "SUPER + C", "SUPER + V", "SUPER + X", -- omarchy: "universal" mac-style copy/paste/cut -> unbound, apps' own shortcuts + middle-click as usual
   "SUPER + SHIFT + LEFT", "SUPER + SHIFT + RIGHT", "SUPER + SHIFT + UP", "SUPER + SHIFT + DOWN", -- omarchy: swap tiled window -> floating-window nudge below
-  "SUPER + CTRL + Q", "XF86Calculator", "SUPER + ALT + SPACE", -- omarchy: omacalc, apps menu -> vicinae root search does both
+  "SUPER + SHIFT + ALT + A", "SUPER + SHIFT + ALT + E", "SUPER + SHIFT + ALT + G", "SUPER + SHIFT + CTRL + G",
+  "SUPER + SHIFT + ALT + X",      -- omarchy: Chromium webapps (Grok, HEY new email, WhatsApp, Google Messages, X Post), unused
+  "SUPER + SHIFT + Q", "XF86Calculator", "SUPER + ALT + SPACE", -- omarchy: omacalc, apps menu -> vicinae root search does both; SHIFT+Q -> kill window
+  "SUPER + A",                    -- omarchy: select all (send CTRL+A) -> volume scratchpad
+  "SUPER + I", "SUPER + SHIFT + I", -- omarchy: input-method cycle -> top/nvtop scratchpads
+  "SUPER + M",                    -- omarchy: minimize window to dock -> spotify scratchpad
 }) do
   hl.unbind(k)
 end
@@ -84,11 +90,12 @@ o.bind("SUPER + mouse_down", "Next workspace (relative)", hl.dsp.focus({ workspa
 o.bind("SUPER + mouse_up", "Previous workspace (relative)", hl.dsp.focus({ workspace = "r-1" }))
 
 -- Floating
--- KUB-106: on a scratchpad (special ws, id < 0) togglefloating just tiles it inside the full-screen special overlay;
+-- KUB-106: on a scratchpad (special ws) togglefloating just tiles it inside the full-screen special overlay;
 -- pull it into the current regular workspace instead (lands tiled).
 o.bind("SUPER + SPACE", "Toggle floating / pull scratchpad window into workspace", function()
   local w = hl.get_active_window()
-  if w and w.workspace and w.workspace.id < 0 then
+  -- Hyprland 0.57: special workspaces have id = nil (no more negative ids) → test `.special`, never compare `.id`.
+  if w and w.workspace and w.workspace.special then
     hl.dispatch(hl.dsp.window.move({ workspace = "e+0" }))
     if w.floating then hl.dispatch(hl.dsp.window.float({ action = "off" })) end -- scratch rule floats it; owner wants tiled
   else
@@ -287,7 +294,7 @@ local function scratch(key, name, match, cmd, rules)
         -- Tiled on a regular workspace = owner pinned it there (SUPER + SPACE pull). Focus only,
         -- never re-park/re-float (parity with local/bin/aerospace-toggle TILED_ID).
         -- Float it again (SUPER + SPACE) and it goes back to being a scratchpad: falls through below.
-        if w.workspace and w.workspace.id >= 0 and not w.floating then
+        if w.workspace and not w.workspace.special and not w.floating then
           hl.dispatch(hl.dsp.focus({ window = w }))
           return
         end
@@ -313,7 +320,9 @@ local function scratch(key, name, match, cmd, rules)
     hl.exec_cmd("uwsm-app -- " .. cmd)
   end)
   -- not "silent": first launch should reveal the special workspace
-  local rule = { workspace = "special:" .. name, float = true, center = true, size = { 1920, 1200 } }
+  -- hyprbars:no_bar: omarchy-hyprland-titlebars (4.6) bars every floating window; not scratchpads.
+  local rule = { workspace = "special:" .. name, float = true, center = true, size = { 1920, 1200 },
+    ["hyprbars:no_bar"] = true }
   for k, v in pairs(rules or {}) do rule[k] = v end
   o.window(match, rule)
 end

@@ -1,15 +1,14 @@
 {
   "bar": {
-    "centerAnchor": "omarchy.clock",
     "layout": {
       "center": [
         {
           "id": "omarchy.system-update"
         },
         {
-          "id": "omaplug",
+          "autoCheckIntervalHours": 12,
           "autoCheckUpdates": true,
-          "autoCheckIntervalHours": 12
+          "id": "omaplug"
         },
         {
           "id": "omarchy.active-window"
@@ -18,6 +17,8 @@
           "id": "meviusisback.agent-orchestr"
         }
       ],
+      "centerBegin": [],
+      "centerEnd": [],
       "left": [
         {
           "id": "omarchy.menu"
@@ -26,12 +27,12 @@
           "id": "omarchy.workspaces"
         },
         {
-          "id": "ee-preset",
-          "type": "command",
           "exec": "echo \"EQ · $(easyeffects -a output)\"",
+          "id": "ee-preset",
           "interval": 5,
+          "onClick": "ee-toggle",
           "tooltip": "EasyEffects output preset · click: ee-toggle",
-          "onClick": "ee-toggle"
+          "type": "command"
         },
         {
           "id": "omarchy.indicators"
@@ -51,8 +52,8 @@
           "id": "zeru.portwatch"
         },
         {
-          "id": "harshith.system-monitor",
-          "barMode": "Adaptive"
+          "barMode": "Adaptive",
+          "id": "harshith.system-monitor"
         },
         {
           "id": "robzolkos.github"
@@ -76,15 +77,54 @@
           "id": "omarchy.tailscale"
         },
         {
+          "id": "omarchy.mv7plus"
+        },
+        {
           "id": "omarchy.audio"
         },
         {
           "id": "tmn73.calendar"
+        },
+        {
+          "cities": [
+            {
+              "name": "London",
+              "zone": "Europe/London"
+            },
+            {
+              "name": "Dubai",
+              "zone": "Asia/Dubai"
+            },
+            {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo"
+            },
+            {
+              "name": "Los Angeles",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "name": "New York",
+              "zone": "America/New_York"
+            }
+          ],
+          "id": "omarchy.elsewhen"
         }
-      ]
+      ],
+      "tray": []
     },
     "position": "top",
     "transparent": false
+  },
+  "cloneSourceRestores": [
+    "io.github.sirjul1337.lock-explorer"
+  ],
+  "disabledPlugins": [
+    "nerdyworm.easyeffects-presets",
+    "omarchy.lock"
+  ],
+  "dock": {
+    "visibility": "hidden"
   },
   "idle": {
     "lock": 1200,
@@ -92,39 +132,35 @@
   },
   "plugins": [
     {
-      "id": "io.github.sirjul1337.lock-explorer",
       "boot": "theme",
-      "design": "aurora"
+      "design": "aurora",
+      "id": "io.github.sirjul1337.lock-explorer"
     },
     {
-      "id": "io.github.tallsam.navbar-cat",
-      "character": "neko",
-      "speed": 1,
-      "size": 16,
-      "pettable": true,
-      "chaseCursor": true,
-      "pounce": true,
-      "rhythm": true,
       "avoidCenter": 0.2,
-      "sleepAfter": 180,
-      "stirEvery": 150,
-      "stirFor": 25,
+      "character": "neko",
+      "chaseCursor": true,
+      "id": "io.github.tallsam.navbar-cat",
       "monitor": "focused",
+      "pettable": true,
+      "pounce": true,
       "reactions": {
-        "music": true,
         "charging": true,
-        "workspace": true,
+        "music": true,
         "notification": true,
-        "theme": true
-      }
+        "theme": true,
+        "workspace": true
+      },
+      "rhythm": true,
+      "size": 16,
+      "sleepAfter": 180,
+      "speed": 1,
+      "stirEvery": 150,
+      "stirFor": 25
+    },
+    {
+      "id": "io.voxtype.settings"
     }
   ],
-  "version": 1,
-  "disabledPlugins": [
-    "nerdyworm.easyeffects-presets",
-    "omarchy.lock"
-  ],
-  "cloneSourceRestores": [
-    "io.github.sirjul1337.lock-explorer"
-  ]
+  "version": 1
 }
