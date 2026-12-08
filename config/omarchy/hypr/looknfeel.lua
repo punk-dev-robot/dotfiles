@@ -67,3 +67,8 @@ hl.on("window.active", function(w)
     pcall(hl.dispatch, hl.dsp.window.tag({ window = w, tag = "-flash" })) -- window may be gone
   end, { timeout = FLASH_MS, type = "oneshot" })
 end)
+
+-- Opt another application in to Omarchy's standard transparency.
+-- Find its class with: hyprctl clients
+-- o.transparent_window("my-app")
+-- o.transparent_window("my-app", "0.9 0.85") -- Custom active/inactive opacity.
