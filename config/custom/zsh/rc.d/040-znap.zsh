@@ -16,6 +16,15 @@ fi
 
 . $znap   # Load Znap.
 
+# compinit -C (skip compaudit, ~6 ms) on every start; once a day drop the dump so
+# the next shell does a full compinit and picks up new completion files.
+# znap runs compinit at the first precmd and passes these arguments through.
+() {
+  local -a stale=( $_comp_dumpfile(N.mh+24) )
+  (( $#stale )) && zf_rm -f -- $_comp_dumpfile $_comp_dumpfile.zwc
+  zstyle ':autocomplete::compinit' arguments -C
+}
+
 ##
 # Prompt theme
 #

@@ -32,4 +32,5 @@
 # It's a good practice to pass "$@" by default. You'd be surprised at all the
 # bugs you avoid this way.
 
-if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
+# cached via znap eval (saves a fork, ~6 ms); after a wt upgrade: rm ~/.cache/zsh-snap/eval/wt.zsh
+(( $+commands[wt] )) && znap eval wt 'command wt config shell init zsh'

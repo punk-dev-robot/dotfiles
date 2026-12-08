@@ -12,10 +12,10 @@ setopt no_clobber
 # Treat comments pasted into the command line as comments, not code.
 setopt interactive_comments
 
-# Don't treat non-executable files in your $path as commands. This makes sure
-# they don't show up as command completions. Settinig this option can impact
-# performance on older systems, but should not be a problem on modern ones.
-setopt hash_executables_only
+# hash_executables_only (hide non-executable $path files from completion) is off:
+# it stat()s every file in $path on each command-table fill, ~12 ms per fill here
+# (~5.9k files, 31 dirs), and a fill happens at startup and after every $PATH change.
+# setopt hash_executables_only
 
 # Enable ** and *** as shortcuts for **/* and ***/*, respectively.
 # https://zsh.sourceforge.io/Doc/Release/Expansion.html#Recursive-Globbing

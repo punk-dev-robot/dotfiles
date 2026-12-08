@@ -29,7 +29,8 @@
 # sourcing mode: init runs synchronously when sourced, no cursor delay after prompt
 # atuin must run after vi-mode to rebind keys correctly — pre-populate before source
 ZVM_INIT_MODE=sourcing
-(( $+commands[atuin] )) && zvm_after_init_commands+=(eval "$(atuin init zsh --disable-up-arrow)")
+# cached via znap eval (saves a fork, ~6 ms); after an atuin upgrade: rm ~/.cache/zsh-snap/eval/atuin.zsh
+(( $+commands[atuin] )) && zvm_after_init_commands+=("znap eval atuin 'atuin init zsh --disable-up-arrow'")
 znap source jeffreytse/zsh-vi-mode
 
 # `znap eval <name> '<command>'` is like `eval "$( <command> )"` but with
@@ -60,6 +61,8 @@ zstyle ':fzf-tab:*' switch-group '<' '>'
 zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
 znap source Aloxaf/fzf-tab
 
+# bind widgets once (first precmd) instead of re-wrapping ~280 widgets before every prompt
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 znap source zsh-users/zsh-autosuggestions       # Inline suggestions
 znap source zsh-users/zsh-syntax-highlighting   # Command-line syntax highlighting
 znap source catppuccin/zsh-syntax-highlighting themes/catppuccin_mocha-zsh-syntax-highlighting.zsh

@@ -1,7 +1,8 @@
 # node
 export NPM_CONFIG_USERCONFIG=$XDG_CONFIG_HOME/npm/npmrc
 if [[ -f "$NPM_CONFIG_USERCONFIG" ]]; then
-  export NPM_TOKEN=$(grep _authToken "$NPM_CONFIG_USERCONFIG" | sed 's/.*=//')
+  # zsh-native: $(<file) reads without forking; same result as grep _authToken | sed 's/.*=//'
+  export NPM_TOKEN=${(F)${(M)${(f)"$(<$NPM_CONFIG_USERCONFIG)"}:#*_authToken*}##*=}
 fi
 # Set Node.js memory limit to 8GB for 64GB system
 export NODE_OPTIONS="--max-old-space-size=8192"
@@ -11,7 +12,6 @@ path+=("$HOME/.yarn/bin")
 path+=("$HOME/.npm-global/bin")
 export PNPM_HOME="$HOME/.local/share/pnpm"  # pnpm reads this for global installs
 path=("$PNPM_HOME/bin" $path)               # prepend: must win over per-version npm bins
-znap eval mise 'mise activate zsh'   # cd-hook: real bin paths + mise.toml [env]; shims (.zshenv) cover non-interactive
 znap eval pnpm 'pnpm completion zsh'
 
 # docker
@@ -57,6 +57,14 @@ complete -C aws_completer aws
 
 # Added by Cupcake installer
 export PATH="/Users/kuba.gaj/.cupcake/bin:$PATH"
+
+# mise: cd-hook for real bin paths + mise.toml [env]; shims (.zshenv) cover non-interactive.
+# Last PATH edit in rc.d on purpose: activation records $PATH, and its first precmd skips a
+# second `mise hook-env` (~15 ms) only when $PATH is unchanged since then.
+# Not `znap eval`: `mise activate` output embeds a snapshot of the current $PATH and
+# __MISE_ORIG_PATH, so caching it replays a stale PATH (it also wiped the later
+# cargo/go/cupcake entries once moved here).
+eval "$(mise activate zsh)"
 
 
 # repowise: never write editor-wiring files (.mcp.json, .claude/, .vscode/) — pi MCP config owns integration
