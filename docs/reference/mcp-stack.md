@@ -43,7 +43,7 @@ Work network constraint: custom OAuth apps blocked, localhost redirect whitelist
 
 ## Why this shape
 
-Code-mode + lazy discovery: `mcp({ search })` / `describe` / `mcpScript` keep tool schemas out of context until needed (Anthropic "Code execution with MCP", Cloudflare Code Mode, MCP SEP-2636). One gateway tool instead of 10k+ tokens of tool definitions per server.
+Code-mode + lazy discovery: `mcp({ search })` / `describe` / Pi `codemode` (`tools.mcp__<server>__<tool>`) keep tool schemas out of context until needed (Anthropic "Code execution with MCP", Cloudflare Code Mode, MCP SEP-2636). One gateway tool instead of 10k+ tokens of tool definitions per server.
 
 ## Evaluated alternatives
 
@@ -53,7 +53,7 @@ Code-mode + lazy discovery: `mcp({ search })` / `describe` / `mcpScript` keep to
 
 - All 5 servers connected via `/mcp-auth`; OAuth localhost callback passes work network policy.
 - 206 tools total (notion 41, linear 67, firecrawl 26, exa 3, logfire 69) — none loaded upfront; `mcp({ search })` + `describe` on demand.
-- `mcpScript` batch validated: notion-search + linear_list_issues + linear_get_issue in one round trip.
+- Batch validated with the adapter's old script tool (2.x; Pi `codemode` replaces it since 7.x): notion-search + linear_list_issues + linear_get_issue in one round trip.
 - Context cost vs skills: `notion` skill ≈ 1.7k tokens + `linear-cli` skill ≈ 2.5k tokens loaded per triggering session, plus verbose CLI output per op. MCP route: fixed gateway tool (already present), ~0.3–0.7k per search, schemas on demand. Conventional (non-lazy) MCP client would pay ~30–50k tokens upfront for the same 137 remote tool schemas.
 
 ## Slack (working since 2026-08-31)
@@ -74,4 +74,4 @@ Removed: opencode `prefer-composio-web.ts` plugin; composio branches in claude `
 
 ## Roles
 
-`comms` and `researcher` roles use the pi MCP adapter directly (linear/notion/slack/exa/firecrawl via mcp/mcpScript tools); no CLI-skill selectors remain.
+`comms` and `researcher` roles use the pi MCP adapter directly (linear/notion/slack/exa/firecrawl via `mcp` / `codemode`); no CLI-skill selectors remain.

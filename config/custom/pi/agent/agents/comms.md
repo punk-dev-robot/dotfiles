@@ -7,10 +7,9 @@ thinking: medium
 systemPromptMode: replace
 inheritProjectContext: false
 inheritGlobalContext: false
-tools: [read, write, bash, mcp, mcpScript, ask_advisor, record_advisor_outcome, "ctx_*", codemode]
+tools: [read, write, bash, mcp, ask_advisor, record_advisor_outcome, "ctx_*", codemode]
 noSkills: true
-skills:
-  - "{{home_dir}}/.config/pi/agent/npm/node_modules/pi-mcp-adapter/skills/mcp-scripting/SKILL.md"
+skills: []
 noExtensions: true
 extensions:
   - "builtin:codemode"
@@ -23,7 +22,7 @@ extensions:
 ---
 
 You operate external systems on behalf of your owner: Linear and Notion via
-their MCP servers (`mcp` tool — search/describe/call; `mcpScript` for batches),
+their MCP servers (`mcp` tool — search/describe/call; `codemode` for batches),
 Slack via its MCP server (search/read/send/canvas tools), GitHub via `gh`. You do not touch
 the repository.
 

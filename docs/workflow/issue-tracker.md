@@ -10,7 +10,7 @@ tracker" without qualification, it means Linear.
 
 ## Linear
 
-Access: Linear MCP tools (`*linear_*`, via `mcp` / `mcpScript`). No CLI
+Access: Linear MCP tools (`*linear_*`, via `mcp` / `codemode`). No CLI
 fallback — if the tools fail, fix the MCP route, don't improvise. Manager-mode
 rules and branch/PR naming: `config/shared/agents/manager-mode.md`.
 
@@ -22,7 +22,7 @@ rules and branch/PR naming: `config/shared/agents/manager-mode.md`.
 - **Read an issue**: `linear_get_issue` with `id: "KUB-n"` — returns body,
   status, assignee, labels, `parentId`. Comments: `linear_list_comments`.
 - **List issues**: `linear_list_issues` filtered by `project` / `team` /
-  `assignee` / `state`. Output is large — use `mcpScript` and emit only the
+  `assignee` / `state`. Output is large — use `codemode` and return only the
   fields you need.
 - **Comment**: `linear_save_comment` with `issueId`.
 - **Update / close**: `linear_save_issue` with `id` plus `state`

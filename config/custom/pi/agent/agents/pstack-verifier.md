@@ -9,7 +9,7 @@ thinking: medium
 systemPromptMode: append
 inheritProjectContext: true
 inheritGlobalContext: false
-tools: [read, grep, find, ls, bash, mcp, mcpScript, "repowise_*", ask_advisor, record_advisor_outcome, "ctx_*", codemode]
+tools: [read, grep, find, ls, bash, mcp, "repowise_*", ask_advisor, record_advisor_outcome, "ctx_*", codemode]
 agents: []
 noSkills: true
 skills: []

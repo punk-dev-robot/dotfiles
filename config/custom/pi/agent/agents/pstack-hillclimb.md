@@ -9,7 +9,7 @@ thinking: max
 systemPromptMode: append
 inheritProjectContext: true
 inheritGlobalContext: false
-tools: [read, grep, find, ls, bash, write, edit, mcp, mcpScript, "repowise_*", ask_advisor, record_advisor_outcome, "ctx_*", codemode]
+tools: [read, grep, find, ls, bash, write, edit, mcp, "repowise_*", ask_advisor, record_advisor_outcome, "ctx_*", codemode]
 agents: []
 noSkills: true
 skills: []

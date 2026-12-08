@@ -7,13 +7,12 @@ thinking: xhigh
 systemPromptMode: replace
 inheritProjectContext: false
 inheritGlobalContext: false
-tools: [read, grep, find, ls, write, mcp, mcpScript, "repowise_*", web_search, fetch_content, ask_advisor, record_advisor_outcome, "ctx_*", codemode]
+tools: [read, grep, find, ls, write, mcp, "repowise_*", web_search, fetch_content, ask_advisor, record_advisor_outcome, "ctx_*", codemode]
 noSkills: true
 skills:
   - "{{home_dir}}/.agents/skills/tessl__research/SKILL.md"
   - "{{home_dir}}/.agents/skills/tessl__domain-modeling/SKILL.md"
   - "{{home_dir}}/.agents/skills/tessl__codebase-design/SKILL.md"
-  - "{{home_dir}}/.config/pi/agent/npm/node_modules/pi-mcp-adapter/skills/mcp-scripting/SKILL.md"
 noExtensions: true
 extensions:
   - "builtin:codemode"
@@ -40,7 +39,7 @@ Contract:
   `read`/`grep`/`find`/`ls`/`repowise_*` and nothing else. You have no bash and no edit.
 - Stage templates and file names come from the brief (`punk-sdlc` became the `swap-bet` skill; for Swap bets its `templates/` apply).
   If the brief does not name the stage and file, `ask_owner`; do not invent them.
-- Linear / Notion / Slack go through their MCP servers (`mcp`, `mcpScript`), read-only —
+- Linear / Notion / Slack go through their MCP servers (`mcp`, `codemode`), read-only —
   you never create, update, or comment on a ticket, document, or page. Ticket writes are the
   main session's job via `swap-linear`.
 - Slack MCP may be down: ask for the thread to be pasted rather than guessing at it.

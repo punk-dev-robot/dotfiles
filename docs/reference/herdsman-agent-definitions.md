@@ -82,10 +82,9 @@ Herdsman has no model-alias layer; these variables are ours.
 - **codemode needs both halves:** `codemode` in `tools:` **and**
   `- "builtin:codemode"` in `extensions:`. A child's codemode `ALL_TOOLS`
   equals its allowlist, so it cannot widen it.
-- `skills:` takes SKILL.md paths (not names), with `noSkills: true`.
-  `mcp-scripting` loads but stays hidden from the model
-  (`disable-model-invocation: true` upstream); the `mcpScript` tool description
-  carries the basics.
+- `skills:` takes SKILL.md paths (not names), with `noSkills: true`; a
+  definition with none keeps `skills: []`. MCP scripting has no skill: the
+  `codemode` tool description carries the basics (`tools.mcp__<server>__<tool>`).
 - `systemPromptMode: replace` + `inheritProjectContext: false` for recon,
   researcher, impl, reviewer, comms, planner; `append` +
   `inheritProjectContext: true` for dev and tests. `inheritGlobalContext: false`
@@ -214,3 +213,6 @@ treats them as children because our `managed-lead` loads no `herdr_*` tools.
   because extension entries must be concrete paths. `pi-ext-roles/`,
   `workflows/` and `steering/delegation.md` stay until the trial's go decision,
   for rollback.
+- pi-mcp-adapter 7.x: its script tool and bundled skill gone, Pi
+  `codemode` scripts MCP calls; retired `pi-ext-roles/` and `workflows/` deleted
+  (git is the rollback).

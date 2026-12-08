@@ -1,7 +1,7 @@
 ---
 kind: briefing
 when:
-  tools: [mcp, mcpScript]
+  tools: [mcp]
 ---
 ## External services
 
