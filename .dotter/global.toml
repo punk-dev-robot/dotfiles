@@ -145,6 +145,8 @@ depends = ["base"]
 "config/omarchy/systemd/screenshot-cleanup.timer" = "~/.config/systemd/user/screenshot-cleanup.timer"
 "config/omarchy/systemd/mac-prompt-watch.service" = "~/.config/systemd/user/mac-prompt-watch.service"
 "config/omarchy/systemd/mac-prompt-watch.timer" = "~/.config/systemd/user/mac-prompt-watch.timer"
+# Plannotator Inbox server at login (default.target); the FFPWA web app (local/bin/plannotator-app) needs it.
+"config/omarchy/systemd/plannotator-inbox-autostart.service" = "~/.config/systemd/user/plannotator-inbox-autostart.service"
 # KUB-102: Hyprland override points. omarchy-refresh-hyprland targets → dotter owns them; omarchy's originals
 # are kept as ~/.config/hypr/*.omarchy-bak. hyprland.lua + .luarc.json are verbatim omarchy copies.
 "config/omarchy/hypr" = "~/.config/hypr"

@@ -9,7 +9,7 @@ client), Slack, Obsidian.
 
 | profile | id | sites | why |
 |---|---|---|---|
-| Work | `01M2TW5QTJCTQWA3YZCP436GEB` | Google Meet, Linear | one Swap Google login shared by all work sites |
+| Work | `01M2TW5QTJCTQWA3YZCP436GEB` | Google Meet, Linear, Plannotator Inbox | one Swap Google login shared by all work sites; Plannotator needs no login |
 | Personal | `01M2V2Q10Z6MSNXPKXKXWCBK54` | YouTube, X, WhatsApp, Reclaim | private logins |
 
 Site IDs (= window class suffix `FFPWA-<id>`) are in `~/.local/share/firefoxpwa/config.json`; every binding in
@@ -24,6 +24,31 @@ Site IDs (= window class suffix `FFPWA-<id>`) are in `~/.local/share/firefoxpwa/
   Meet additionally has the extension's native URL handler enabled (`enabled_url_handlers`), so no Tridactyl hook
   — adding one double-dispatches.
 - The Default profile (`0000…`) is empty; the extension recreates it, leave it.
+
+## Plannotator Inbox (local server)
+
+| key | site id | URL | launch |
+|---|---|---|---|
+| `SUPER + SHIFT + P` | `01M99GRNQ2QBYFMQ9YYK72PZ1T` | `http://plannotator.localhost:35463/` | `plannotator-app` (`local/bin/`) |
+
+- Server: `config/omarchy/systemd/plannotator-inbox-autostart.service` (`default.target`, enabled by
+  `post_deploy.sh`) runs `plannotator inbox --no-open` at login. One Inbox per data dir: when a pi session already
+  started one, the unit's run exits 0 and stays inactive (`Restart=on-failure`, no loop). Not named
+  `plannotator-inbox.service`: Plannotator writes that one itself while Settings → Scheduled threads/Routines is on
+  (and `plannotator uninstall` deletes it); turning Routines on makes ours redundant.
+- `plannotator-app` runs `plannotator inbox --background` first (starts a stopped Inbox, prints its URL), then
+  `firefoxpwa site launch`; `plannotator-app <thread id | url>` opens a thread. Not `pwa()` in bindings.lua, which
+  would skip the start.
+- Host name: Plannotator's own Settings switch "Open Plannotator at plannotator.localhost" = `"urlHost":
+  "plannotator.localhost"` in `~/.plannotator/config.json` (runtime file, not in this repo). Printed links use it and
+  `localhost:<port>` redirects there. `*.localhost` resolves to loopback (nss-resolve/myhostname, and Firefox itself).
+  No port-80 proxy: the Inbox's local-only checks want the real port in `Host` and reject `X-Forwarded-*`.
+- Port: not configurable (`PLANNOTATOR_PORT` is ignored for the Inbox); it reuses the previous port from
+  `~/.plannotator/inbox/inbox.json` and only moves when that port is busy. The PWA's scope is the origin incl. port,
+  so after a move `plannotator-app` warns; reinstall with
+  `firefoxpwa site uninstall <id>` + `firefoxpwa site install http://plannotator.localhost:<port>/manifest.webmanifest
+  --profile 01M2TW5QTJCTQWA3YZCP436GEB` and update the id in `plannotator-app` and bindings.lua.
+- Desktop notifications: per origin and per profile; allow once in the PWA (Inbox banner → Turn on).
 
 ## Repo-managed files
 

@@ -1,0 +1,25 @@
+[Unit]
+Description=Plannotator Inbox at login (so the inbox web app always has a server)
+# Docs: docs/reference/firefoxpwa-web-apps.md (Plannotator section).
+# Not plannotator-inbox.service: Plannotator owns that name. Its Settings → Scheduled threads (Routines)
+# switch writes that unit (tmp + rename, replacing a dotter symlink) on every Inbox start and
+# `plannotator uninstall` deletes it. If Routines is ever turned on, drop this unit; two are redundant.
+#
+# One Inbox per data dir (lock + ~/.plannotator/inbox/inbox.json). If a pi session already started one,
+# `inbox --no-open` reports it and exits 0 → unit inactive, no restart (on-failure only). Port: reuses the
+# previous one from inbox.json (35463); it is not configurable (PLANNOTATOR_PORT is ignored for the Inbox).
+
+[Service]
+Type=simple
+WorkingDirectory=%h
+ExecStart=%h/.local/bin/plannotator inbox --no-open
+# Same environment as Plannotator's own login unit (inbox-scheduled-login.ts).
+Environment=PLANNOTATOR_DATA_DIR=%h/.plannotator
+Environment=PLANNOTATOR_INBOX_LOGIN_ITEM=1
+# As Plannotator's own unit: agent sessions the Inbox launched outlive a stop/restart of it.
+KillMode=process
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

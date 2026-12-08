@@ -97,7 +97,9 @@ fi
 # (Linux desktop session); no-op elsewhere.
 if [[ "$(uname)" == "Linux" ]] && systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user daemon-reload
+    # plannotator-inbox-autostart: --now is harmless with an Inbox already up (it exits 0, unit goes inactive).
     systemctl --user enable --now btrfs-space-monitor.timer git-maintenance-sync.timer screenshot-cleanup.timer \
+        plannotator-inbox-autostart.service \
         || echo "  warning: enabling user timers failed" >&2
 fi
 

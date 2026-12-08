@@ -329,7 +329,7 @@ end
 
 scratch("SUPER + BACKSPACE", "slack", "[Ss]lack", "slack")
 -- FirefoxPWA web apps (PWAsForFirefox): class FFPWA-<site id>; ids in ~/.local/share/firefoxpwa/config.json
--- (`firefoxpwa site launch`). Profiles: Work (Meet, Linear), Personal (YouTube, X, WhatsApp, Reclaim).
+-- (`firefoxpwa site launch`). Profiles: Work (Meet, Linear, Plannotator), Personal (YouTube, X, WhatsApp, Reclaim).
 local function pwa(key, name, site, opts)
   scratch(key, name, "FFPWA-" .. site, "firefoxpwa site launch " .. site, opts)
 end
@@ -338,6 +338,8 @@ pwa("SUPER + X", "x", "01M2V3PMGTH0K65YQDQ6WZK08T")
 pwa("SUPER + Y", "youtube", "01M2V2Q7KTBK67FV2EPPB71X7F")
 scratch("SUPER + SHIFT + V", "discord", "vesktop", "vesktop")
 pwa("SUPER + V", "meet", "01M2TW5QXGJWY46NTDR6Z21WJG", { focus_on_activate = true })
+-- Plannotator Inbox (Work profile). Not pwa(): plannotator-app starts the Inbox server first if it is down.
+scratch("SUPER + SHIFT + P", "plannotator", "FFPWA-01M99GRNQ2QBYFMQ9YYK72PZ1T", "plannotator-app")
 scratch("SUPER + O", "obsidian", "obsidian", "obsidian")
 scratch("SUPER + N", "notion", "[Nn]otion", "gtk-launch notion")
 scratch("SUPER + P", "1password", "com.onepassword.OnePassword", "1password", { size = { "33%", "66%" } })

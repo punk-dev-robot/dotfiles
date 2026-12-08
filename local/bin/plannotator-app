@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# plannotator-app [<thread id> | <inbox url>] — the Plannotator Inbox as a FirefoxPWA web app (Work profile).
+#
+# The page can't start its own server, so first `plannotator inbox --background`: starts a stopped Inbox
+# detached (normally plannotator-inbox-autostart.service already runs it) and prints its canonical URL
+# (http://plannotator.localhost:<port>/ with urlHost set in ~/.plannotator/config.json). Then launch the PWA.
+# Hyprland scratchpad: SUPER+SHIFT+P (config/omarchy/hypr/bindings.lua). Docs: docs/reference/firefoxpwa-web-apps.md.
+set -euo pipefail
+
+SITE=01M99GRNQ2QBYFMQ9YYK72PZ1T # firefoxpwa site id (= window class FFPWA-<id>)
+PWA_CONFIG="${XDG_DATA_HOME:-$HOME/.local/share}/firefoxpwa/config.json"
+
+fail() {
+  notify-send -u critical "Plannotator Inbox" "$1" 2>/dev/null || true
+  echo "plannotator-app: $1" >&2
+  exit 1
+}
+
+out=$(plannotator inbox --background 2>&1) || fail "plannotator inbox --background failed: ${out##*$'\n'}"
+url=$(grep -oE 'https?://[^[:space:]]+' <<<"$out" | tail -n1)
+[[ -n $url ]] || fail "no Inbox URL in: $out"
+
+# The PWA's scope is its origin, port included. The Inbox reuses its previous port, but takes a new random
+# one when that port is busy; then the installed site points at a dead origin.
+start=$(jq -r --arg s "$SITE" '.sites[$s].manifest.start_url // empty' "$PWA_CONFIG" 2>/dev/null || true)
+origin() { sed -E 's#^(https?://[^/]+).*#\1#' <<<"$1"; }
+if [[ -n $start && $(origin "$start") != $(origin "$url") ]]; then
+  notify-send -u critical "Plannotator Inbox moved to $(origin "$url")" \
+    "The web app still points at $(origin "$start"). Reinstall: firefoxpwa site uninstall $SITE, then see docs/reference/firefoxpwa-web-apps.md" 2>/dev/null || true
+fi
+
+case "${1:-}" in
+  "") exec firefoxpwa site launch "$SITE" ;;
+  http://* | https://*) exec firefoxpwa site launch "$SITE" --url "$1" ;;
+  *) exec firefoxpwa site launch "$SITE" --url "${url%/}/#thread=$1" ;;
+esac
