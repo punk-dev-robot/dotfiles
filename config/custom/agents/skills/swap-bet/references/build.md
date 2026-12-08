@@ -65,9 +65,9 @@ prompt.
    `PR_SCORE_APPROVE_THRESHOLD`, capped at 15. Over → split the layer, or route it to a
    human. Lower the score honestly — tests, additive changes, real evidence in the PR body;
    never pad evidence.
-6. **`no-auto-approve` only when the owner asks.** Auto-approve is not auto-merge: a person
-   still merges, and the scorer already refuses PRs over threshold. When asked: the label,
-   one line "why human" in the PR body, a requested reviewer.
+6. **Hold labels only when the owner asks.** `pidge:no-automerge` on a stack's PRs that may be
+   approved but must not merge; `pidge:no-autoapprove` blocks both. The scorer already refuses
+   PRs over threshold. When asked: the label, one line "why human" in the PR body, a requested reviewer.
 7. **Review per stack**, from the stack's top branch: `/ponytail-review the branch vs develop` first, then
    one `pr-panel-review base=develop` run (whole stack). Fix the findings; that one run is
    the review.
