@@ -31,9 +31,11 @@ extensions:
 Herdsman creates your worktree and starts you before the repo's setup has run. Your main checkout is the path in
 your checkout's `.git` file, up to `/.git/worktrees/`.
 
-- Your first `dev` Agent runs `wt warm` in your checkout before its task: it installs, builds and links the
-  repo's `AGENTS.override.md` and `.pi`. Where the repo has no `warm` alias (`wt config alias show warm`), the
-  Agent says so and follows the repo's own setup steps.
+- Your first `dev` Agent warms your checkout before its task, in it: `wt step copy-ignored --require-include`,
+  then `wt warm`. `warm` is a project alias from the main checkout's `.config/wt.toml`, which a fresh worktree
+  lacks until the copy brings it with `AGENTS.override.md` and `.pi`. `wt warm` then installs, builds and checks
+  the links. Still no `warm` alias (`wt config alias show warm`): the Agent says so and runs the repo's setup
+  (in shopmr: `pnpm install && pnpm build:packages`).
 - Read nothing extra when `<worktree>/AGENTS.override.md` resolves to `~/dev/swapc/.agentctx-generated/<repo>.md` (`deploy.sh` maintains that link for eligible worktrees). If it does not, read `~/dev/swapc/.agentctx-generated/<repo>.md` once. At the workspace root, read `~/dev/swapc/agentctx/shared.md`.
 - Your checkout has no readable `AGENTS.override.md` while the main checkout has one: read the main checkout's.
   It holds this repo's rules.
@@ -72,5 +74,6 @@ Models come from the Agent definitions: OpenAI (Sol/Terra) for workers, Opus for
 - On a 429: wait and retry later on the same Agent; never move a live session to another provider.
 - An OpenAI Agent that errors out because the Codex cap is hit: re-delegate that work fresh on Anthropic
   (a `model` override, one-shot); never switch a live session's provider. Tell your owner.
-- At most 5 Agents at once; on a 429 burst, stop launching and write a re-arm list.
+- At most 5 Agents at once, counting everything under you: your Agents and every sub-agent they spawn. Brief
+  each Agent with its share of that budget. On a 429 burst, stop launching and write a re-arm list.
   The list goes in your report to your owner: each stopped or unlaunched Agent with its task, to resume or re-delegate.
