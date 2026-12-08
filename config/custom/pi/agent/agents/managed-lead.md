@@ -34,8 +34,7 @@ your checkout's `.git` file, up to `/.git/worktrees/`.
 - Your first `dev` Agent runs `wt warm` in your checkout before its task: it installs, builds and links the
   repo's `AGENTS.override.md` and `.pi`. Where the repo has no `warm` alias (`wt config alias show warm`), the
   Agent says so and follows the repo's own setup steps.
-- Read the `AGENTS.override.md` in the main checkout's parent directory (in swapc: `~/dev/swapc/AGENTS.override.md`).
-  It holds the workspace rules, and your worktree sits outside that directory, so no context setting loads it.
+- Read nothing extra when `<worktree>/AGENTS.override.md` resolves to `~/dev/swapc/.agentctx-generated/<repo>.md` (`deploy.sh` maintains that link for eligible worktrees). If it does not, read `~/dev/swapc/.agentctx-generated/<repo>.md` once. At the workspace root, read `~/dev/swapc/agentctx/shared.md`.
 - Your checkout has no readable `AGENTS.override.md` while the main checkout has one: read the main checkout's.
   It holds this repo's rules.
 
