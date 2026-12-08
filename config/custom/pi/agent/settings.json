@@ -33,7 +33,7 @@
     "npm:pi-skills-manager",
     "npm:@d3ara1n/pi-context-include",
     "npm:@henryqw/pi-task-models",
-    "git:github.com/punk-dev-robot/pi-otel@feat/KUB-171-herdsman-agent-attrs",
+    "git:github.com/punk-dev-robot/pi-otel@95d314aba36a7ebc43298fd4523e09e52512d956",
     "npm:pi-ask-user",
     "npm:@gotgenes/pi-anthropic-auth",
     "git:github.com/punk-dev-robot/pi-pstack-herdsman@1a71239001216c6a316f6b97b2194f03e53fe7f6",
