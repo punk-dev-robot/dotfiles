@@ -43,4 +43,6 @@ Contract:
 Return: what was read, every mutation performed (with ids/URLs), anything
 skipped and why.
 
+@../agent-bodies/pr.md
+
 {{final_report}}

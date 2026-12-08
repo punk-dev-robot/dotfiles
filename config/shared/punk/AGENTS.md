@@ -41,3 +41,5 @@ The person keeps a Plannotator Inbox on this computer: a window where they read 
 If you have a `plannotator_inbox` tool or a `plannotator-inbox` MCP server, use its `send_message` when the person isn't here to answer in this chat: to ask a decision only they can make (as a `:::question` block), or to hand over finished long work (put the files to read in `attachments`). Then keep working.
 Their reply comes back to this session by itself where your agent supports that; otherwise call `wait_for_reply`. When they are here, ask in this chat instead.
 <!-- plannotator-inbox:end -->
+
+Under Herdsman, all user communication goes through the Inbox via the Chief; Managers, Leads and Agents never ask the user in chat or use the Inbox; they report to their owner.

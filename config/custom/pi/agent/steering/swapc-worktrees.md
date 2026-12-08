@@ -1,10 +1,10 @@
 ---
 kind: briefing
 when:
-  tools: [delegate_project]
+  tools: [delegate_work]
 ---
 ## swapc worktrees
 
-In a `~/dev/swapc/<repo>` checkout, create each Lead's worktree before `delegate_project`:
-`wt -C ~/dev/swapc/<repo> switch --create <branch> --no-cd -y` (`--base <parent>` when stacking), then
-delegate that same branch. Herdsman opens the existing worktree; `steering/guard-swapc-worktree` blocks the call otherwise.
+In a `~/dev/swapc/<repo>` checkout, `delegate_work` creates each Lead's worktree: pass the `branch` (and
+`base: <parent>` when stacking), with no `wt` step first. The Lead starts before the repo's setup has run, so its
+first `dev` Agent runs `wt warm` in that worktree; the Lead profile carries that step.

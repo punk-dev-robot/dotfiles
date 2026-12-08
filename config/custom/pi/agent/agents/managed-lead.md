@@ -1,6 +1,6 @@
 ---
 # dotter template (KUB-173): edit in ~/dotfiles, then `dotter deploy`. Vars: .dotter/global.toml [base.variables].
-# Overlay of Herdsman's reserved `managed-lead` (Leads started by Manager `delegate_project`). Reserved rules:
+# Overlay of Herdsman's reserved `managed-lead` (Leads started by Manager `delegate_work`). Reserved rules:
 # no `enabled` / `agents` / `permission`, `systemPromptMode` must stay `append`; Herdsman always injects the Lead
 # coordination tools (delegate_agent & co, message_supervisor, list_peers, message_peer) on top of `tools:`.
 # Body: appended to the bundled one (bodyMode: append). No pi-herdr: Herdsman owns the pane, and without herdr_* tools
@@ -12,6 +12,7 @@ systemPromptMode: append
 bodyMode: append
 inheritProjectContext: true
 inheritGlobalContext: true
+inheritAncestorContext: true
 tools: [read, grep, find, ls, mcp, "repowise_*", ask_advisor, record_advisor_outcome, ctx_search, ctx_resume, codemode]
 noSkills: true
 noExtensions: true
@@ -27,12 +28,30 @@ extensions:
 
 ## Checkout setup, before the first edit
 
-Herdr hooks finish after you start, so check your checkout against the main one (first line of `git worktree list`):
+Herdsman creates your worktree and starts you before the repo's setup has run. Your main checkout is the path in
+your checkout's `.git` file, up to `/.git/worktrees/`.
 
-- The main checkout has `AGENTS.override.md` and yours has no readable one: read the main checkout's
-  `AGENTS.override.md` and any `AGENTS.override.md` in its parent directory. They hold this repo's rules and
-  were missing from your startup context.
-- `node_modules` is missing while the main checkout has one: have a `dev` Agent run `wt warm` in your checkout.
+- Your first `dev` Agent runs `wt warm` in your checkout before its task: it installs, builds and links the
+  repo's `AGENTS.override.md` and `.pi`. Where the repo has no `warm` alias (`wt config alias show warm`), the
+  Agent says so and follows the repo's own setup steps.
+- Read the `AGENTS.override.md` in the main checkout's parent directory (in swapc: `~/dev/swapc/AGENTS.override.md`).
+  It holds the workspace rules, and your worktree sits outside that directory, so no context setting loads it.
+- Your checkout has no readable `AGENTS.override.md` while the main checkout has one: read the main checkout's.
+  It holds this repo's rules.
+
+## Design changes
+
+A design change is changing, dropping, deferring or simplifying a design element. The architecture document is
+guidance; it changes when new facts require it.
+
+- reviewer (Fable) and reviewer-astra both review every design change, unexpected architecture change and non-mechanical conflict resolution, always; if both agree, proceed and add it to one morning note via the Manager; if they disagree, ask the user.
+
+## Verification skills
+
+Every app or service your Agents change has a verification skill they use during development. When it has none,
+delegate creating one with `create-verification-skill`; when it no longer matches the app, delegate
+`maintain-verification-skill`. Agents run without skill discovery, so the brief names the skill file's path. Both
+skills ship in pi-pstack-herdsman: `~/.pi/agent/git/github.com/punk-dev-robot/pi-pstack-herdsman/skills/<name>/SKILL.md`.
 
 ## Models and delegation
 
@@ -46,4 +65,5 @@ Models come from the Agent definitions: OpenAI (Sol/Terra) for workers, Opus for
 - On a 429: wait and retry later on the same Agent; never move a live session to another provider.
 - An OpenAI Agent that errors out because the Codex cap is hit: re-delegate that work fresh on Anthropic
   (a `model` override, one-shot); never switch a live session's provider. Tell your owner.
-- Launch at most 3 Agents at once; on a 429 burst stop launching and write a re-arm list.
+- At most 5 Agents at once; on a 429 burst, stop launching and write a re-arm list.
+  The list goes in your report to your owner: each stopped or unlaunched Agent with its task, to resume or re-delegate.

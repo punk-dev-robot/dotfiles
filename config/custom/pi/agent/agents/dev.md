@@ -46,4 +46,6 @@ Navigate with `read`/`grep`/`find`/`ls` — their output is compacted and cheap.
 for running processes (build, test, git, CLIs) and heredoc-scale batch edits, not for
 `cat`/`grep` chains.
 
+@../agent-bodies/pr.md
+
 {{final_report}}

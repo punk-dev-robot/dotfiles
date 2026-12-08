@@ -1,7 +1,28 @@
 ---
-# dotter template (thread B): model-only overlay of Herdsman's bundled `validator`. Empty body = bundled body
-# (Herdsman agent-definition-schema.md "empty overlay body"). Vars: .dotter/global.toml [base.variables].
+# dotter template (thread B + C-Q4 S5): overlay of Herdsman's bundled `validator`: model, plus a body appended to
+# the bundled one (bodyMode: append; Herdsman agent-definition-schema.md "Body composition").
+# Vars: .dotter/global.toml [base.variables].
 name: validator
 model: {{model_strong}}
 thinking: high
+bodyMode: append
 ---
+
+## Where your writes go
+
+Gitignored test and build caches (jest cache, `.turbo`, coverage, build output) may go inside the checkout you are
+validating. Every other write goes under one scratch dir, `/tmp/<your-label>/`, that you create at the start.
+
+- Before each write (redirect, `cp`, `mv`, `tee`, an output or cache flag), resolve the target with
+  `realpath -m -- <target>` and confirm the result sits inside that checkout or inside `/tmp/<your-label>/`, and
+  that no symlink leads out of them. Any other result: leave it unwritten and report the check as blocked.
+- A copied tree keeps its symlinks, and an absolute symlink still points at the original. After copying, rewrite
+  each absolute symlink to point inside the sandbox, or delete it, before any check runs.
+
+Why: on 2026-12-08 a validator test wrote through a copied absolute symlink into the real `~/dotfiles`.
+
+## Secrets
+
+Never display env files or secret values: no `cat`/`grep`/`head`/`read` of `.env*` or `.envrc`, no `env`/`printenv`
+dumps, no `echo` of a secret `$VAR`. Check a value by presence, length or a short sha256 prefix, and list env
+names with a names-only tool. Adding or changing a secret or env var needs the user's confirmation through your owner.
