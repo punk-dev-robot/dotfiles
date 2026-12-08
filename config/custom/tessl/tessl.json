@@ -12,7 +12,7 @@
       }
     },
     "DrCatHicks/learning-goal": {
-      "version": "d459a8b34f47101ab8e4c61ea1360e7a102c1da3",
+      "version": "35370cb71f899e472cd4c542e4b31ef2a786a3a3",
       "source": "https://github.com/DrCatHicks/learning-goal",
       "include": {
         "skills": [
@@ -21,7 +21,7 @@
       }
     },
     "mattpocock/skills": {
-      "version": "49dd158d1076134a641b33efb035946536778336",
+      "version": "abeeaf95660ba9e8b7c753eb38f441ca707a8823",
       "source": "https://github.com/mattpocock/skills",
       "include": {
         "skills": [
@@ -51,11 +51,11 @@
       }
     },
     "plannotator/effective-html": {
-      "version": "2ac1dfecb0f2474e75260cb6d3c9b9d6d9b5062e",
+      "version": "5ce160a3e76dc1c0f9301f8a1903704ec607636a",
       "source": "https://github.com/plannotator/effective-html"
     },
     "humanlayer/skills": {
-      "version": "653b6411c1f70c275a18e37673b042ff99f67ceb",
+      "version": "4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329",
       "source": "https://github.com/humanlayer/skills",
       "include": {
         "skills": [
@@ -68,7 +68,7 @@
       }
     },
     "repowise-dev/repowise": {
-      "version": "bd02d4d0db40dd8eae082bbbe15d3f153b97863a",
+      "version": "7878bfec0b24d93f98b06fffa4f96176cef8a181",
       "source": "https://github.com/repowise-dev/repowise",
       "include": {
         "skills": [
@@ -82,7 +82,7 @@
       }
     },
     "plannotator/herdr-annotate": {
-      "version": "ceab050b77bea07bbeabdfda5c138be8c9c5c517",
+      "version": "cb0a8e6225e33f4662096cb450e2c1e18b244b07",
       "source": "https://github.com/plannotator/herdr-annotate",
       "include": {
         "skills": [
@@ -91,7 +91,7 @@
       }
     },
     "getsentry/skills": {
-      "version": "d18b7aa8ba878354e5c348310230e652f7690f9c",
+      "version": "a582c51ee29d0f35e6ac321340796f77d43da733",
       "source": "https://github.com/getsentry/skills",
       "include": {
         "skills": [

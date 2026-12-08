@@ -3,20 +3,12 @@
 "npm:typescript" = "5"  # tsserver.js for typescript-language-server; TS 7 (native) ships none
 "npm:typescript-language-server" = "latest"  # pi-lsp
 checkov = "latest"
-claude = "latest"
-codex = "latest"
-copilot = "latest"
-gh = "latest"
 hadolint = "latest"
 node = "26"  # major pin: `mise up` follows patch/minor
 opa = "latest"
-opencode = "latest"
-pi = "latest"
 gcloud = "latest"
-gemini = { version = "latest", allow_builds = ["@github/keytar", "node-pty"] }
 
 [settings.upgrade]
-auto_prune = false
 
 [settings]
 idiomatic_version_file_enable_tools = ["node"]  # honour .nvmrc / .node-version (off by default since mise 2025.10)
