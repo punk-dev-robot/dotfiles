@@ -60,6 +60,8 @@
     "npm"
   ],
   "retry": {
+    "maxRetries": 1,
+    "baseDelayMs": 30000,
     "provider": {
       "maxRetries": 0
     }
