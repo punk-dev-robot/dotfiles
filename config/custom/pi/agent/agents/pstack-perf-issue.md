@@ -5,7 +5,7 @@
 # upstream model openai-codex/gpt-6-astra -> {{model_sota}}; tools/extensions = our `dev` kit (codex tools dropped).
 name: pstack-perf-issue
 description: Bounded performance implementation
-model: {{model_sota}}
+model: {{model_strong}}
 thinking: medium
 systemPromptMode: append
 inheritProjectContext: true

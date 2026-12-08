@@ -60,6 +60,7 @@ Categorize every finding:
 ## Review Summary
 
 **Verdict:** APPROVE | REQUEST CHANGES
+**FINDINGS:** <n>  (number of Critical + Important findings; 0 when none)
 
 **Overview:** [1-2 sentences summarizing the change and overall assessment]
 

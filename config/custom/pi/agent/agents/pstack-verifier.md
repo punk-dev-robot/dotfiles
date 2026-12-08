@@ -5,7 +5,7 @@
 # upstream model openai-codex/gpt-6-astra -> {{model_sota}}; tools/extensions = our `reviewer` kit (codex tools dropped).
 name: pstack-verifier
 description: Bounded pstack verifier
-model: {{model_sota}}
+model: {{model_strong}}
 thinking: medium
 systemPromptMode: append
 inheritProjectContext: true

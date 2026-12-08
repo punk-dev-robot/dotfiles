@@ -2,14 +2,15 @@
 # dotter template (KUB-171): edit in ~/dotfiles, then `dotter deploy`. Vars: .dotter/global.toml [base.variables].
 name: comms
 description: External-systems operator — read and update Linear/Notion/GitHub, post Slack messages, exactly as briefed.
-model: {{model_workhorse}}
+model: {{model_light}}
 thinking: medium
 systemPromptMode: replace
 inheritProjectContext: false
 inheritGlobalContext: false
 tools: [read, write, bash, mcp, ask_advisor, record_advisor_outcome, "ctx_*", codemode]
 noSkills: true
-skills: []
+skills:
+  - "{{home_dir}}/.agents/skills/tessl__pr/SKILL.md"
 noExtensions: true
 extensions:
   - "builtin:codemode"

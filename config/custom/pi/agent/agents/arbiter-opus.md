@@ -4,7 +4,7 @@
 # No bash: the Lead passes the diff as a file; `write` creates the report directory.
 name: arbiter-opus
 description: Neutral arbiter on the strong model, for the sota reviewer pair. Use to rule between two reviewers' final positions and write the consensus review report
-model: {{model_strong}}
+model: {{model_coord}}
 thinking: xhigh
 systemPromptMode: replace
 inheritProjectContext: false

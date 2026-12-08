@@ -41,6 +41,9 @@ default_target_type = "symbolic"
 "config/custom/pi/agent/agents/reviewer.md" = { target = "~/.config/pi/agent/agents/reviewer.md", type = "template" }
 "config/custom/pi/agent/agents/comms.md" = { target = "~/.config/pi/agent/agents/comms.md", type = "template" }
 "config/custom/pi/agent/agents/planner.md" = { target = "~/.config/pi/agent/agents/planner.md", type = "template" }
+# Thread B: model-only overlays of Herdsman's bundled ship/validator (bundled files set no model; they inherited the Lead's).
+"config/custom/pi/agent/agents/ship.md" = { target = "~/.config/pi/agent/agents/ship.md", type = "template" }
+"config/custom/pi/agent/agents/validator.md" = { target = "~/.config/pi/agent/agents/validator.md", type = "template" }
 # pr-panel-review skill: reviewer variants + arbiters. reviewer* bodies: `@../agent-bodies/reviewer.md`, arbiter* bodies: `@../agent-bodies/arbiter.md`
 # (plain symlink via the recursive map; kept outside agents/ because Herdsman parses every *.md there, recursively).
 "config/custom/pi/agent/agents/reviewer-sol.md" = { target = "~/.config/pi/agent/agents/reviewer-sol.md", type = "template" }
@@ -52,6 +55,8 @@ default_target_type = "symbolic"
 "config/custom/pi/agent/agents/managed-lead.md" = { target = "~/.config/pi/agent/coordinators/leads/managed-lead.md", type = "template" }
 # Chief coordinator profile (Inbox holder); kept outside agents/ so it is not an Agent definition.
 "config/custom/pi/agent/coordinators/chief.md" = { target = "~/.config/pi/agent/coordinators/chief.md", type = "template" }
+# Thread B: Herdsman user config (model overrides). Real file: Herdsman's own writer replaces the path by rename.
+"config/custom/pi/agent/pi-herdsman/config.json" = { target = "~/.config/pi/agent/pi-herdsman/config.json", type = "template" }
 # enabled:false overlays: template (= real file copy) because Herdsman skips symlinks (readdir isFile, agent-definitions.ts:159).
 "config/custom/pi/agent/agents/scout.md" = { target = "~/.config/pi/agent/agents/scout.md", type = "template" }
 "config/custom/pi/agent/agents/implementer.md" = { target = "~/.config/pi/agent/agents/implementer.md", type = "template" }
@@ -90,11 +95,36 @@ default_target_type = "symbolic"
 [base.variables]
 # Herdsman has no alias layer; short provider/family ids resolve to the newest model at pi launch
 # (provider prefix mandatory: bare "sonnet" resolves to openai-codex). Thinking is set per definition.
-model_workhorse = "anthropic/sonnet"
-model_strong = "anthropic/opus"
-model_sota = "anthropic/fable"
-model_review_openai = "openai-codex/sol"
-model_sota_openai = "openai-codex/astra"
+# Provider split (thread B, ~/dev/scratch/b-model-prep/decision.md, 2026-12-08): workers on OpenAI,
+# Lead + single review on Anthropic. New values use exact ids (fuzzy ids resolve by string sort, not date).
+# ── ACTIVE: split (default) ──
+model_strong = "openai-codex/gpt-6.2-sol"      # dev, planner, researcher, pstack-*, ship, validator
+model_workhorse = "openai-codex/gpt-6.2-sol"   # impl, tests, pstack explorers
+model_light = "openai-codex/gpt-6.1-terra"     # recon, comms
+model_coord = "anthropic/claude-opus-5-5"      # managed-lead, reviewer-opus, arbiter-opus
+model_sota = "anthropic/fable"                 # reviewer, arbiter (panel only)
+model_review_openai = "openai-codex/sol"       # reviewer-sol (default panel side B)
+model_sota_openai = "openai-codex/astra"       # reviewer-astra (panel)
+# ── ONE-PROVIDER SWITCH: new launches only, never mid-session ──
+# Comment out the ACTIVE block, uncomment ONE block below, `dotter deploy`, delegate fresh (do not resume
+# Agents started before the switch). All-OpenAI also needs settings.json defaultProvider/defaultModel.
+# No model overrides while in one-provider mode. Switch back the same way.
+# All-OpenAI (Anthropic down or limited):
+# model_strong = "openai-codex/gpt-6.2-sol"
+# model_workhorse = "openai-codex/gpt-6.2-sol"
+# model_light = "openai-codex/gpt-6.1-terra"
+# model_coord = "openai-codex/gpt-6.2-sol"
+# model_sota = "openai-codex/gpt-6.2-astra"
+# model_review_openai = "openai-codex/sol"
+# model_sota_openai = "openai-codex/astra"
+# All-Anthropic (OpenAI down or limited, or the Codex cap is hit):
+# model_strong = "anthropic/claude-opus-5-5"
+# model_workhorse = "anthropic/claude-sonnet-5-5"
+# model_light = "anthropic/claude-sonnet-5-5"
+# model_coord = "anthropic/claude-opus-5-5"
+# model_sota = "anthropic/fable"
+# model_review_openai = "anthropic/claude-opus-5-5"
+# model_sota_openai = "anthropic/claude-fable-5-2"
 # Child extension entries, relative to ~/.config/pi/agent/; rendered as {{home_dir}}/.config/pi/agent/<entry>.
 # No pi-rtk-optimizer, no pi-caveman in children.
 ext_base = [

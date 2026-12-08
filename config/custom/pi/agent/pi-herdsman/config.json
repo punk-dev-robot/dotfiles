@@ -1,0 +1,11 @@
+{
+  "allowAgentModelOverrides": true,
+  "allowedAgentModels": [
+    "anthropic/claude-opus-5-5",
+    "anthropic/claude-sonnet-5-5",
+    "openai-codex/gpt-6.2-sol",
+    "openai-codex/gpt-6.1-terra",
+    "anthropic/claude-fable-5-2",
+    "openai-codex/gpt-6.2-astra"
+  ]
+}

@@ -13,6 +13,7 @@ noSkills: true
 skills:
   - "{{home_dir}}/.agents/skills/tessl__tdd/SKILL.md"
   - "{{home_dir}}/.agents/skills/tessl__codebase-design/SKILL.md"
+  - "{{home_dir}}/.agents/skills/tessl__pr/SKILL.md"
 noExtensions: true
 extensions:
   - "builtin:codemode"
