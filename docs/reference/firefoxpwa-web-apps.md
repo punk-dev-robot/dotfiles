@@ -71,7 +71,7 @@ Site IDs (= window class suffix `FFPWA-<id>`) are in `~/.local/share/firefoxpwa/
 | `firefoxpwa.shortcuts.closeTab/closeWindow = false` | no `Ctrl+W` / `Ctrl+Shift+W`: a habitual close drops a Meet call. Close with Hyprland; `Ctrl+Shift+Q` still quits |
 | `firefoxpwa.allowedDomains` | hosts exempt from the above (wildcards on host): Google/YouTube login + consent, X/Twitter API. Without them SSO bounces to Zen |
 | `toolkit.legacyUserProfileCustomizations.stylesheets = true` | loads `chrome/userChrome.css` → `omarchy.css` |
-| `firefoxpwa.enableHidingIconBar = true` | experimental; the promised menu entry never showed up on 2.19, harmless |
+| `firefoxpwa.enableHidingIconBar` | Personal `true`, **Work `false`**. Not harmless: with the Icon Bar hidden (`TabsToolbar collapsed` in the profile's `xulstore.json`), permission prompts lose their anchor and flicker unclickably, e.g. Meet screen share (PWAsForFirefox#529, upstream user guide). Work's bar is shown again since 2026-12-08; `Ctrl+Alt` shows a hidden bar temporarily |
 
 Prefs are read at **full app start**; hiding a scratchpad doesn't restart anything. Close with `Ctrl+Shift+Q`
 inside the app, then relaunch.

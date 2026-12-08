@@ -20,8 +20,9 @@ user_pref('firefoxpwa.allowedDomains', 'accounts.google.com,accounts.youtube.com
 user_pref('firefoxpwa.shortcuts.closeTab', false);
 user_pref('firefoxpwa.shortcuts.closeWindow', false);
 
-// Allow hiding the PWA's Icon Bar through its toolbar menu (experimental).
-user_pref('firefoxpwa.enableHidingIconBar', true);
+// Keep the Icon Bar: hidden, permission prompts (Meet screen share, notifications) lose their anchor and
+// flicker unclickably (PWAsForFirefox#529). Explicit false, since prefs.js still holds the old true.
+user_pref('firefoxpwa.enableHidingIconBar', false);
 
 // Match Zen under Hyprland: let the compositor own window decorations.
 // Override FirefoxPWA's defaults for both Firefox titlebar preference variants.
