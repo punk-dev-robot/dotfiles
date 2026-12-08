@@ -18,6 +18,7 @@ args = ["-y", "@modelcontextprotocol/server-filesystem", "{{home_dir}}/dotfiles"
 [mcp_servers.node_repl]
 args = []
 command = "{{chatgpt_resources}}/cua_node/bin/node_repl"
+env_vars = ["BROWSER_USE_ACCESS_EXECUTOR_ID", "BROWSER_USE_ACCESS_PIPE_PATH", "BROWSER_USE_ACCESS_VERIFYING_IDENTITY", "CODEX_APP_RUNTIME_CLI_PATH"]
 startup_timeout_sec = 120
 
 [mcp_servers.node_repl.env]
@@ -31,9 +32,10 @@ BROWSER_USE_TINYSKY_ENABLED = "1"
 NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
 BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
-BROWSER_USE_CODEX_APP_VERSION = "26.1007.71326"
-NODE_REPL_TRUSTED_SERVICES = '{"browser":"{{home_dir}}/.config/codex/plugins/cache/openai-bundled/browser/26.1007.71326/scripts/browser-service.mjs"}'
+BROWSER_USE_CODEX_APP_VERSION = "{{codex_app_version}}"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"{{home_dir}}/.config/codex/plugins/cache/openai-bundled/browser/{{codex_app_version}}/scripts/browser-service.mjs"}'
 CODEX_CLI_PATH = "{{chatgpt_resources}}/codex"
+NODE_REPL_LAZY_TRUSTED_WORKER = "0"
 
 [mcp_servers.workshop]
 command = "{{home_dir}}/.raindrop/bin/raindrop"

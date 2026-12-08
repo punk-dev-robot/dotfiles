@@ -13,6 +13,7 @@ home_dir = "/home/kuba"
 is_linux = true
 is_omarchy = true # KUB-133: apps follow the omarchy theme (native state dir) instead of pinned colors
 chatgpt_resources = "/usr/lib/chatgpt/resources" # codex node_repl / CLI bundle (KUB-124)
+codex_app_version = "26.1120.50957" # ChatGPT app build: codex browser-use version + bundled plugin path; bump when the app updates
 ghostty_font_size = 14 # KUB-108: 18 is mac Retina (2x); omarchy panel is scale=1
 # Work mac on the home LAN; set in .dotter/local.toml (gitignored). Empty = no `Host mac` block.
 mac_host = ""

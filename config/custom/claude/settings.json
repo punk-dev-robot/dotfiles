@@ -168,7 +168,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if command -v repowise-augment >/dev/null 2>&1; then exec repowise-augment; fi",
+            "command": "if [ -x '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment' ]; then exec '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment'; elif command -v repowise-augment >/dev/null 2>&1; then exec repowise-augment; fi",
             "timeout": 10,
             "statusMessage": "Loading repowise context..."
           }
@@ -181,9 +181,20 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if command -v repowise-augment >/dev/null 2>&1; then exec repowise-augment; fi",
+            "command": "if [ -x '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment' ]; then exec '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment'; elif command -v repowise-augment >/dev/null 2>&1; then exec repowise-augment; fi",
             "timeout": 10,
             "statusMessage": "Checking codebase context..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat); case \"$input\" in *\"git commit\"*|*\"git pull\"*|*\"git merge\"*|*\"git rebase\"*|*\"git cherry-pick\"*) if [ -x '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment' ]; then printf \"%s\" \"$input\" | '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment'; elif command -v repowise-augment >/dev/null 2>&1; then printf \"%s\" \"$input\" | repowise-augment; fi;; esac",
+            "timeout": 10,
+            "statusMessage": "Checking for a decision to record..."
           }
         ]
       }
@@ -194,7 +205,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if command -v repowise-augment >/dev/null 2>&1; then exec repowise-augment; fi",
+            "command": "if [ -x '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment' ]; then exec '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment'; elif command -v repowise-augment >/dev/null 2>&1; then exec repowise-augment; fi",
             "timeout": 10,
             "statusMessage": "Checking codebase context..."
           }
@@ -214,7 +225,8 @@
     "logfire-session-capture@pydantic-claude-code-logfire-plugin": false,
     "plannotator@plannotator": true,
     "security-guidance@claude-plugins-official": true,
-    "claude-obsidian@agricidaniel-claude-obsidian": true
+    "claude-obsidian@agricidaniel-claude-obsidian": true,
+    "plannotator-run@plannotator": true
   },
   "extraKnownMarketplaces": {
     "caveman": {
@@ -278,17 +290,5 @@
   "teammateMode": "auto",
   "awaySummaryEnable": true,
   "permissionMode": "auto",
-  "respectGitIgnore": false,
-  "mcpServers": {
-    "repowise": {
-      "command": "/Users/kuba.gaj/.local/share/uv/tools/repowise/bin/repowise",
-      "args": [
-        "mcp",
-        "/Users/kuba.gaj/dotfiles",
-        "--transport",
-        "stdio"
-      ],
-      "description": "repowise: codebase intelligence — docs, graph, git signals, dead code, decisions"
-    }
-  }
+  "respectGitIgnore": false
 }
