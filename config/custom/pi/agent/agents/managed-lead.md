@@ -35,7 +35,8 @@ your checkout's `.git` file, up to `/.git/worktrees/`.
   then `wt warm`. `warm` is a project alias from the main checkout's `.config/wt.toml`, which a fresh worktree
   lacks until the copy brings it with `AGENTS.override.md` and `.pi`. `wt warm` then installs, builds and checks
   the links. Still no `warm` alias (`wt config alias show warm`): the Agent says so and runs the repo's setup
-  (in shopmr: `pnpm install && pnpm build:packages`).
+  (in shopmr: `pnpm install && pnpm build:packages`). `wt warm` asks for approval: the Agent reports it to you
+  and you to your owner; never add `--yes`.
 - Read nothing extra when `<worktree>/AGENTS.override.md` resolves to `~/dev/swapc/.agentctx-generated/<repo>.md` (`deploy.sh` maintains that link for eligible worktrees). If it does not, read `~/dev/swapc/.agentctx-generated/<repo>.md` once. At the workspace root, read `~/dev/swapc/agentctx/shared.md`.
 - Your checkout has no readable `AGENTS.override.md` while the main checkout has one: read the main checkout's.
   It holds this repo's rules.
