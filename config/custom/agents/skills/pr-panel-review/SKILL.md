@@ -54,13 +54,13 @@ Done when both results have arrived. For each side record its latest **result re
 
 ## 3. Debate (up to `rounds` rounds)
 
-For each round, in one turn, `continue_agent` each side's session with the **debate
+For each round, in one turn, `resume_agent` each side's session with the **debate
 brief** and `files: [<other side's latest result ref>]`. End the turn. When both
 arrive, update each side's result ref and session.
 
 Stop early when both final lines read `CONSENSUS: yes`.
 
-**Retired reviewer.** Herdsman rejects `continue_agent` on a retired session (and a
+**Retired reviewer.** Herdsman rejects `resume_agent` on a retired session (and a
 retired result says so). Replace that side with a fresh `delegate_agent` of the same
 definition and label, using the debate brief prefixed by
 `Your previous position is in <own ref>; the other reviewer's is in <other ref>.` and

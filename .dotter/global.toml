@@ -49,13 +49,15 @@ default_target_type = "symbolic"
 "config/custom/pi/agent/agents/reviewer-astra.md" = { target = "~/.config/pi/agent/agents/reviewer-astra.md", type = "template" }
 "config/custom/pi/agent/agents/arbiter-opus.md" = { target = "~/.config/pi/agent/agents/arbiter-opus.md", type = "template" }
 # KUB-173: overlay of Herdsman's reserved managed-lead (Leads started by Manager delegate_project).
-"config/custom/pi/agent/agents/managed-lead.md" = { target = "~/.config/pi/agent/coordinators/managed-lead.md", type = "template" }
+"config/custom/pi/agent/agents/managed-lead.md" = { target = "~/.config/pi/agent/coordinators/leads/managed-lead.md", type = "template" }
+# Chief coordinator profile (Inbox holder); kept outside agents/ so it is not an Agent definition.
+"config/custom/pi/agent/coordinators/chief.md" = { target = "~/.config/pi/agent/coordinators/chief.md", type = "template" }
 # enabled:false overlays: template (= real file copy) because Herdsman skips symlinks (readdir isFile, agent-definitions.ts:159).
 "config/custom/pi/agent/agents/scout.md" = { target = "~/.config/pi/agent/agents/scout.md", type = "template" }
 "config/custom/pi/agent/agents/implementer.md" = { target = "~/.config/pi/agent/agents/implementer.md", type = "template" }
 "config/custom/pi/agent/agents/generalist.md" = { target = "~/.config/pi/agent/agents/generalist.md", type = "template" }
-# KUB-176: pstack-* leaves for pi-pstack-herdsman's poteto-mode playbooks. Names match the package's definitions/ on purpose:
-# its auto-copy only writes *missing* ~/.config/pi/agent/agents/pstack-*.md, so with these deployed it never fires.
+# KUB-176: pstack-* leaves for pi-pstack-herdsman's poteto-mode playbooks. Names match the package's definitions/ on purpose.
+# Its profile sync (every Lead/Manager start) skips files whose frontmatter has `# pstack-profile-sync: manual` (all of ours).
 "config/custom/pi/agent/agents/pstack-advisor.md" = { target = "~/.config/pi/agent/agents/pstack-advisor.md", type = "template" }
 "config/custom/pi/agent/agents/pstack-bug-fix.md" = { target = "~/.config/pi/agent/agents/pstack-bug-fix.md", type = "template" }
 "config/custom/pi/agent/agents/pstack-hillclimb.md" = { target = "~/.config/pi/agent/agents/pstack-hillclimb.md", type = "template" }

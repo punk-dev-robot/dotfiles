@@ -12,11 +12,8 @@ systemPromptMode: append
 bodyMode: append
 inheritProjectContext: true
 inheritGlobalContext: true
-tools: [read, grep, find, ls, bash, write, edit, mcp, "repowise_*", ask_advisor, record_advisor_outcome, "ctx_*", codemode]
+tools: [read, grep, find, ls, mcp, "repowise_*", ask_advisor, record_advisor_outcome, ctx_search, ctx_resume, codemode]
 noSkills: true
-skills:
-  - "{{home_dir}}/.agents/skills/tessl__tdd/SKILL.md"
-  - "{{home_dir}}/.agents/skills/tessl__codebase-design/SKILL.md"
 noExtensions: true
 extensions:
   - "builtin:codemode"

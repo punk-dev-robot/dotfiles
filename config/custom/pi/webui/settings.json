@@ -47,7 +47,7 @@
         "ctx_upgrade",
         "ask_owner",
         "stop_agent",
-        "continue_agent",
+        "resume_agent",
         "delegate_agent",
         "delegate_work",
         "integrate_branch",

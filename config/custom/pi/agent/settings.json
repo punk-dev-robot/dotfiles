@@ -36,12 +36,14 @@
     "git:github.com/punk-dev-robot/pi-otel@feat/KUB-171-herdsman-agent-attrs",
     "npm:pi-ask-user",
     "npm:@gotgenes/pi-anthropic-auth",
-    "git:github.com/punk-dev-robot/pi-pstack-herdsman@kub-176-herdsman-026-compat",
+    "git:github.com/punk-dev-robot/pi-pstack-herdsman@1a71239001216c6a316f6b97b2194f03e53fe7f6",
     "npm:pi-open-tui",
     "npm:pi-tool-display",
     "npm:@capdiem/pi-todo",
     "npm:pi-prs",
-    "../../../dev/oss/pi-herdsman.fix-coordinator-pane-shell-race"
+    "git:github.com/boadij/pi-file",
+    "npm:pi-bots",
+    "npm:pi-herdsman@0.58.4"
   ],
   "extensions": [
     "-builtin:mcp",
@@ -125,7 +127,9 @@
     "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.10",
     "{\"source\":\"npm:pi-tool-display\",\"scope\":\"user\"}": "0.5.0",
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
-    "{\"source\":\"../../../dev/oss/pi-herdsman.fix-coordinator-pane-shell-race\",\"scope\":\"user\"}": "0.57.0"
+    "{\"source\":\"../../../dev/oss/pi-herdsman.fix-coordinator-pane-shell-race\",\"scope\":\"user\"}": "0.57.0",
+    "{\"source\":\"git:github.com/boadij/pi-file\",\"scope\":\"user\"}": "0.1.2",
+    "{\"source\":\"npm:pi-herdsman@0.58.4\",\"scope\":\"user\"}": "0.58.4"
   },
   "notices": {
     "cacheMisses": false,

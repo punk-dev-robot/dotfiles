@@ -59,15 +59,18 @@ fi
 rm -f "$pi_models_backup"
 
 # pi's default config dir is ~/.pi, but this repo manages ~/.config/pi. 9 installed
-# extensions still hardcode ~/.pi (docs/troubleshooting/pi-xdg-dir.md). Keep ~/.pi
-# as a symlink to ~/.config/pi so pi
-# always sees the dotter-managed config, extensions, and auth. Only (re)create the
-# link when it's missing or wrong; never clobber a real dir that holds live data.
-if [ ! -L "$HOME/.pi" ] && [ -d "$HOME/.pi" ]; then
-    echo "  warning: ~/.pi is a real directory, not a symlink to ~/.config/pi (leaving it; move it aside manually)" >&2
-elif [ "$(readlink "$HOME/.pi" 2>/dev/null)" != "$HOME/.config/pi" ]; then
-    ln -sfn "$HOME/.config/pi" "$HOME/.pi"
-    echo "  linked ~/.pi -> ~/.config/pi"
+# extensions still hardcode ~/.pi (docs/troubleshooting/pi-xdg-dir.md), and
+# pi-herdsman >= 0.58 refuses a symlinked ~/.pi for Manager authority (ADR 0049).
+# So ~/.pi is the real dir and ~/.config/pi a symlink to it: both paths resolve to
+# one tree. Only (re)create the link when it's missing or wrong; never clobber a
+# real dir that holds live data.
+if [ ! -L "$HOME/.config/pi" ] && [ -d "$HOME/.config/pi" ]; then
+    echo "  warning: ~/.config/pi is a real directory, not a symlink to ~/.pi (leaving it; see docs/troubleshooting/pi-xdg-dir.md)" >&2
+elif [ -L "$HOME/.pi" ] || [ ! -d "$HOME/.pi" ]; then
+    echo "  warning: ~/.pi is missing or a symlink; it must be a real directory (see docs/troubleshooting/pi-xdg-dir.md)" >&2
+elif [ "$(readlink "$HOME/.config/pi" 2>/dev/null)" != "$HOME/.pi" ]; then
+    ln -sfn "$HOME/.pi" "$HOME/.config/pi"
+    echo "  linked ~/.config/pi -> ~/.pi"
 fi
 
 if [[ "$(uname)" == "Linux" ]]; then

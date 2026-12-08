@@ -28,15 +28,30 @@ pi-tool-display, pi-rtk-optimizer, pi-observational-memory, pi-advisor-flow, pi-
 
 ## Fix (current)
 
-Stopgap: `.dotter/post_deploy.sh` keeps `~/.pi → ~/.config/pi` as a symlink, so
-every hardcoded path resolves to the dotter-managed tree. **Do not remove it** until
-every R+W row above is fixed upstream and the installed version bumped — otherwise
-noheadroom/skills-manager fork their state and pine-of-glass loses config.
+Stopgap: `~/.pi` is the real directory and `.dotter/post_deploy.sh` keeps
+`~/.config/pi → ~/.pi` as a symlink, so every hardcoded `~/.pi` path and every
+`PI_CODING_AGENT_DIR=$XDG_CONFIG_HOME/pi/agent` path resolve to the same tree.
+dotter keeps deploying to `~/.config/pi/agent/…` through the link.
 
-If `~/.pi` is a *real directory* (symlink got clobbered), merge and relink:
+The link points this way because pi-herdsman >= 0.58 keeps account-wide Manager
+authority at `<OS account home>/.pi/agent/pi-herdsman/account/…` and refuses any
+symlink on that path (ADR 0049, `extension/supervision.ts` @ v0.58.4). It reads the
+OS account home, so neither `HOME` nor `PI_CODING_AGENT_DIR` moves it.
+
+**Do not make `~/.pi` a symlink again**, and keep the `~/.config/pi` link: the
+`PI_CODING_AGENT_DIR` value in `.zshenv`, every dotter target and pi/Herdsman records
+use `~/.config/pi/…` paths, and they resolve through it.
+
+Back to a real `~/.config/pi` (preferred XDG layout) only if pi-herdsman lets the
+account-wide Manager store live outside `~/.pi` (upstream issue drafted 2026-12-08;
+see the E thread). Until then the alternative is dropping `~/.config/pi` entirely
+(`PI_CODING_AGENT_DIR` unset, dotter targets moved to `~/.pi`).
+
+If `~/.config/pi` is a *real directory* (link got clobbered), stop every pi
+session, then merge and relink:
 
 ```sh
-rsync -a ~/.pi/ ~/.config/pi/ && rm -rf ~/.pi && ln -s ~/.config/pi ~/.pi
+rsync -a ~/.config/pi/ ~/.pi/ && rm -rf ~/.config/pi && ln -s ~/.pi ~/.config/pi
 ```
 
 ## Re-audit

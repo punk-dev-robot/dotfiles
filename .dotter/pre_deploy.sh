@@ -6,6 +6,12 @@ if [[ "$(uname)" == "Linux" ]]; then
   sudo chmod -f 644 /etc/keyd/*.conf 2>/dev/null || true
 fi
 
+# Fresh machine: create the real ~/.pi and the ~/.config/pi -> ~/.pi link before
+# dotter writes into ~/.config/pi/agent (see post_deploy.sh, pi-xdg-dir.md).
+if [ ! -e "$HOME/.pi" ] && [ ! -e "$HOME/.config/pi" ] && [ ! -L "$HOME/.config/pi" ]; then
+  mkdir -p "$HOME/.pi" "$HOME/.config" && ln -s "$HOME/.pi" "$HOME/.config/pi"
+fi
+
 # ~/.config/pi/agent/models.json is plugin-owned (pi-multi-account writes live
 # providers/models/auth into it), not dotter-managed. Preserve it before dotter
 # runs so a stale symlink/cache entry can't leave it half-clobbered; post_deploy
