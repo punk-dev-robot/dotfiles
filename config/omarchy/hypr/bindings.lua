@@ -375,6 +375,6 @@ hl.on("window.open", function(w)
   hl.dispatch(hl.dsp.focus({ window = w }))
 end)
 
--- Grok Bot (grok-bot package, class grok-bot): focus it if open, else launch. SUPER+SHIFT+ALT+G was
--- Omarchy's Grok web app key (unbound above).
-o.bind("SUPER + SHIFT + ALT + G", "Grok Bot", { launch = "grok-bot", focus = "^grok-bot$" })
+-- Grok Bot (grok-bot package, class grok-bot): focus it if open, else launch. SUPER+G (grouping) and
+-- SUPER+SHIFT+G (Signal) are taken; SUPER+CTRL+G is free.
+o.bind("SUPER + CTRL + G", "Grok Bot", { launch = "grok-bot", focus = "^grok-bot$" })
