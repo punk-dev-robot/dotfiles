@@ -124,7 +124,7 @@
     "omarchy.lock"
   ],
   "dock": {
-    "visibility": "hidden"
+    "visibility": "off"
   },
   "idle": {
     "lock": 1200,

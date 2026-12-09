@@ -285,10 +285,13 @@ o.bind("SUPER + SHIFT + RETURN", "Terminal", { omarchy = "terminal" })
 --    `match` exists → toggle its special workspace, else launch it (window rule parks it there).
 ---------------------------------------------------------------------------
 
+local scratch_needles = {} -- special-workspace name -> class needle, for the window.open guard below
+
 local function scratch(key, name, match, cmd, rules)
+  -- "[Ss]potify.*" → "spotify" for the plain-find below (window-rule class regexes are full-match)
+  local needle = match:gsub("%[%a(%a)%]", "%1"):gsub("%.%*", ""):gsub("\\(.)", "%1"):lower()
+  scratch_needles[name] = needle
   o.bind(key, "Scratchpad: " .. name, function()
-    -- "[Ss]potify.*" → "spotify" for the plain-find below (window-rule class regexes are full-match)
-    local needle = match:gsub("%[%a(%a)%]", "%1"):gsub("%.%*", ""):gsub("\\(.)", "%1"):lower()
     for _, w in ipairs(hl.get_windows({ mapped = true })) do
       if w.class:lower():find(needle, 1, true) then
         -- Tiled on a regular workspace = owner pinned it there (SUPER + SPACE pull). Focus only,
@@ -338,8 +341,6 @@ pwa("SUPER + X", "x", "01M2V3PMGTH0K65YQDQ6WZK08T")
 pwa("SUPER + Y", "youtube", "01M2V2Q7KTBK67FV2EPPB71X7F")
 scratch("SUPER + SHIFT + V", "discord", "vesktop", "vesktop")
 pwa("SUPER + V", "meet", "01M2TW5QXGJWY46NTDR6Z21WJG", { focus_on_activate = true })
--- Plannotator Inbox (Work profile). Not pwa(): plannotator-app starts the Inbox server first if it is down.
-scratch("SUPER + SHIFT + P", "plannotator", "FFPWA-01M99GRNQ2QBYFMQ9YYK72PZ1T", "plannotator-app")
 scratch("SUPER + O", "obsidian", "obsidian", "obsidian")
 scratch("SUPER + N", "notion", "[Nn]otion", "gtk-launch notion")
 scratch("SUPER + P", "1password", "com.onepassword.OnePassword", "1password", { size = { "33%", "66%" } })
@@ -353,3 +354,27 @@ scratch("SUPER + SHIFT + I", "nvtop", "scratch.nvtop", "xdg-terminal-exec --app-
 scratch("SUPER + RETURN", "dropterm", "scratch.dropterm", "xdg-terminal-exec --app-id=scratch.dropterm")
 pwa("SUPER + DELETE", "reclaim", "01M2V2QPV4AAJK4864J81DCJKW")
 o.window("obsidian", { focus_on_activate = true })
+
+-- A window opened while a scratchpad is showing lands on that special workspace and would then toggle with it
+-- (a link from Slack, a browser window from dropterm). Only the scratch app itself belongs there: move any other
+-- tiled window to the monitor's regular workspace and hide the scratchpad. Floating windows (dialogs, pickers
+-- the scratch app opens) stay, and so does any scratch app's own window.
+hl.on("window.open", function(w)
+  local ws = w.workspace
+  if not (ws and ws.special) or w.floating then return end
+  local name = (ws.name or ""):gsub("^special:", "")
+  if not scratch_needles[name] then return end
+  local class = (w.class or ""):lower()
+  for _, needle in pairs(scratch_needles) do
+    if class:find(needle, 1, true) then return end
+  end
+  local target = w.monitor and w.monitor.active_workspace
+  if not (target and target.id) then return end
+  hl.dispatch(hl.dsp.window.move({ workspace = tostring(target.id), follow = false, window = w }))
+  hl.dispatch(hl.dsp.workspace.toggle_special(name))
+  hl.dispatch(hl.dsp.focus({ window = w }))
+end)
+
+-- Grok Bot (grok-bot package, class grok-bot): focus it if open, else launch. SUPER+SHIFT+ALT+G was
+-- Omarchy's Grok web app key (unbound above).
+o.bind("SUPER + SHIFT + ALT + G", "Grok Bot", { launch = "grok-bot", focus = "^grok-bot$" })
