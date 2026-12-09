@@ -29,6 +29,7 @@ for _, k in ipairs({
   "SUPER + mouse_down", "SUPER + mouse_up", -- omarchy: scroll workspace e+-1 -> relative r+-1
   "SUPER + BACKSPACE", "SUPER + SHIFT + BACKSPACE", "SUPER + O", "SUPER + SHIFT + O", "SUPER + SHIFT + A",
   "SUPER + P", "SUPER + T", "SUPER + RETURN", -- scratchpad trigger keys (retargeted below)
+  "SUPER + SHIFT + G",            -- omarchy: Signal -> Grok Bot scratchpad
   "SUPER + SHIFT + RETURN",       -- omarchy: Browser -> new plain terminal
   "SUPER + CTRL + A",             -- omarchy: Audio panel -> pipewire profile toggle
   "SUPER + SHIFT + CTRL + A",     -- omarchy: Agent picker (launcher/omarchy-menu still reach it) -> ee-toggle
@@ -287,13 +288,18 @@ o.bind("SUPER + SHIFT + RETURN", "Terminal", { omarchy = "terminal" })
 
 local scratch_needles = {} -- special-workspace name -> class needle, for the window.open guard below
 
+local function scratch_matches(name, class)
+  if name == "grok" then return class == scratch_needles[name] end
+  return class:find(scratch_needles[name], 1, true) ~= nil
+end
+
 local function scratch(key, name, match, cmd, rules)
   -- "[Ss]potify.*" → "spotify" for the plain-find below (window-rule class regexes are full-match)
   local needle = match:gsub("%[%a(%a)%]", "%1"):gsub("%.%*", ""):gsub("\\(.)", "%1"):lower()
   scratch_needles[name] = needle
   o.bind(key, "Scratchpad: " .. name, function()
     for _, w in ipairs(hl.get_windows({ mapped = true })) do
-      if w.class:lower():find(needle, 1, true) then
+      if scratch_matches(name, w.class:lower()) then
         -- Tiled on a regular workspace = owner pinned it there (SUPER + SPACE pull). Focus only,
         -- never re-park/re-float (parity with local/bin/aerospace-toggle TILED_ID).
         -- Float it again (SUPER + SPACE) and it goes back to being a scratchpad: falls through below.
@@ -340,6 +346,7 @@ pwa("SUPER + SHIFT + BACKSPACE", "whatsapp", "01M2V2Q827W2W8M213NYZG6RQK")
 pwa("SUPER + X", "x", "01M2V3PMGTH0K65YQDQ6WZK08T")
 pwa("SUPER + Y", "youtube", "01M2V2Q7KTBK67FV2EPPB71X7F")
 scratch("SUPER + SHIFT + V", "discord", "vesktop", "vesktop")
+scratch("SUPER + SHIFT + G", "grok", "grok-bot", "grok-bot")
 pwa("SUPER + V", "meet", "01M2TW5QXGJWY46NTDR6Z21WJG", { focus_on_activate = true })
 scratch("SUPER + O", "obsidian", "obsidian", "obsidian")
 scratch("SUPER + N", "notion", "[Nn]otion", "gtk-launch notion")
@@ -357,16 +364,21 @@ o.window("obsidian", { focus_on_activate = true })
 
 -- A window opened while a scratchpad is showing lands on that special workspace and would then toggle with it
 -- (a link from Slack, a browser window from dropterm). Only the scratch app itself belongs there: move any other
--- tiled window to the monitor's regular workspace and hide the scratchpad. Floating windows (dialogs, pickers
--- the scratch app opens) stay, and so does any scratch app's own window.
+-- tiled window to the monitor's regular workspace and hide the scratchpad. Other scratchpads keep floating
+-- dialogs; Grok admits only its own class, even when an unrelated window opens floating.
 hl.on("window.open", function(w)
   local ws = w.workspace
-  if not (ws and ws.special) or w.floating then return end
+  if not (ws and ws.special) then return end
   local name = (ws.name or ""):gsub("^special:", "")
   if not scratch_needles[name] then return end
   local class = (w.class or ""):lower()
-  for _, needle in pairs(scratch_needles) do
-    if class:find(needle, 1, true) then return end
+  if name == "grok" then
+    if scratch_matches(name, class) then return end
+  else
+    if w.floating then return end
+    for _, needle in pairs(scratch_needles) do
+      if class:find(needle, 1, true) then return end
+    end
   end
   local target = w.monitor and w.monitor.active_workspace
   if not (target and target.id) then return end
@@ -374,7 +386,3 @@ hl.on("window.open", function(w)
   hl.dispatch(hl.dsp.workspace.toggle_special(name))
   hl.dispatch(hl.dsp.focus({ window = w }))
 end)
-
--- Grok Bot (grok-bot package, class grok-bot): focus it if open, else launch. SUPER+G (grouping) and
--- SUPER+SHIFT+G (Signal) are taken; SUPER+CTRL+G is free.
-o.bind("SUPER + CTRL + G", "Grok Bot", { launch = "grok-bot", focus = "^grok-bot$" })
