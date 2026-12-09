@@ -84,8 +84,9 @@ default_target_type = "symbolic"
 # KUB-124: apps that rewrite their own config (codex: model/trust/plugins; claude: "model") — deployed as
 # templates = rendered real files, so self-writes stay in ~/.config and never dirty the repo. App-managed keys
 # are dropped from the repo copies. codex paths use {{home_dir}} + {{chatgpt_resources}} + {{codex_app_version}} (per-host vars).
-# The rest of config/shared/{codex,claude} (hooks, skills, CLAUDE.md…) stays symlinked via the recursive map.
+# Other shared Codex/Claude files stay symlinked via the recursive map.
 "config/custom/codex/config.toml" = { target = "~/.config/codex/config.toml", type = "template" }
+"config/shared/codex/hooks.json" = { target = "~/.config/codex/hooks.json", type = "template" }
 "config/custom/claude/settings.json" = { target = "~/.config/claude/settings.json", type = "template" }
 
 # own agent skills (punk-*); deployed next to tessl__* symlinks managed by tessl-cock-prefix.

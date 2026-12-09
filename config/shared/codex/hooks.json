@@ -4,7 +4,7 @@
       {
         "hooks": [
           {
-            "command": "bash '/Users/kuba.gaj/.config/codex/herdr-agent-state.sh' session",
+            "command": "bash '{{home_dir}}/.config/codex/herdr-agent-state.sh' session",
             "timeout": 10,
             "type": "command"
           }
@@ -15,7 +15,7 @@
       {
         "hooks": [
           {
-            "command": "/home/kuba/.local/bin/plannotator",
+            "command": "'{{home_dir}}/.local/bin/plannotator'",
             "timeout": 345600,
             "type": "command"
           }
