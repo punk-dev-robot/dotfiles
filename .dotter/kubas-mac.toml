@@ -11,5 +11,8 @@ op_agent_sock = "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.soc
 home_dir = "/Users/kuba.gaj"
 is_macos = true
 chatgpt_resources = "/Applications/ChatGPT.app/Contents/Resources" # codex node_repl / CLI bundle (KUB-124)
-codex_app_version = "26.1007.71326" # ChatGPT app build: codex browser-use version + bundled plugin path; bump when the app updates
+codex_app_version = "26.1204.51411" # Recheck the bundle paths when ChatGPT updates.
+codex_cli_path = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+# Resolve the bundled @oai/browser-desktop service inside node_repl's existing trusted code root.
+codex_browser_service_path = "/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules/@oai/browser-desktop/scripts/browser-service.mjs"
 ghostty_font_size = 18

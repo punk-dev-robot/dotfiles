@@ -33,8 +33,8 @@ NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
 BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
 BROWSER_USE_CODEX_APP_VERSION = "{{codex_app_version}}"
-NODE_REPL_TRUSTED_SERVICES = '{"browser":"{{home_dir}}/.config/codex/plugins/cache/openai-bundled/browser/{{codex_app_version}}/scripts/browser-service.mjs"}'
-CODEX_CLI_PATH = "{{chatgpt_resources}}/codex"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"{{#if is_macos}}{{codex_browser_service_path}}{{else}}{{home_dir}}/.config/codex/plugins/cache/openai-bundled/browser/{{codex_app_version}}/scripts/browser-service.mjs{{/if}}"}'
+CODEX_CLI_PATH = "{{#if is_macos}}{{codex_cli_path}}{{else}}{{chatgpt_resources}}/codex{{/if}}"
 NODE_REPL_LAZY_TRUSTED_WORKER = "0"
 
 [mcp_servers.workshop]
