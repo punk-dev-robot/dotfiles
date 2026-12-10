@@ -465,8 +465,8 @@ In Claude.ai, the core workflow is the same (draft → test → review → impro
 **Updating an existing skill**: The user might be asking you to update an existing skill, not create a new one. In this case:
 
 - **Preserve the original name.** Note the skill's directory name and `name` frontmatter field -- use them unchanged. E.g., if the installed skill is `research-helper`, output `research-helper.skill` (not `research-helper-v2`).
-- **Copy to a writeable location before editing.** The installed skill path may be read-only. Copy to `/tmp/skill-name/`, edit there, and package from the copy.
-- **If packaging manually, stage in `/tmp/` first**, then copy to the output directory -- direct writes may fail due to permissions.
+- **Copy to a writeable location before editing.** The installed skill path may be read-only. Copy to `~/dev/scratch/<label>/skill-name/`, edit there, and package from the copy.
+- **If packaging manually, stage in `~/dev/scratch/<label>/` first**, using a short task label. Copy the package to the output directory and verify it. Then remove only your own scratch directory, after resolving the literal path and confirming it is a direct child of `~/dev/scratch`. Never delete the parent or use globs.
 
 ---
 

@@ -14,12 +14,17 @@ bodyMode: append
 
 ## Where your writes go
 
-Gitignored test and build caches (jest cache, `.turbo`, coverage, build output) may go inside the checkout you are
-validating. Every other write goes under one scratch dir, `/tmp/<your-label>/`, that you create at the start.
+Gitignored `.turbo` caches, coverage and build output may go inside the checkout you are validating.
+Use `~/dev/scratch/<your-label>/` on disk for every other write, including code copies, dependency-heavy
+probes and tests, and package/Jest caches. Set Jest's `--cacheDirectory` per command and use pnpm's `--store-dir`
+for fresh scratch installs; don't switch an existing install's disk-backed store or change `TMPDIR` globally.
+After verification or release, remove only your own scratch. Resolve the literal path and confirm it is a direct
+child of `~/dev/scratch` before removing it; never delete the parent or use globs.
 
 - Before each write (redirect, `cp`, `mv`, `tee`, an output or cache flag), resolve the target with
-  `realpath -m -- <target>` and confirm the result sits inside that checkout or inside `/tmp/<your-label>/`, and
-  that no symlink leads out of them. Any other result: leave it unwritten and report the check as blocked.
+  `realpath -m -- <target>` and confirm the result sits inside that checkout or your task's scratch directory.
+  Confirm the scratch directory is a direct child of `~/dev/scratch` and no symlink leads outside the allowed
+  directories. Any other result: leave it unwritten and report the check as blocked.
 - A copied tree keeps its symlinks, and an absolute symlink still points at the original. After copying, rewrite
   each absolute symlink to point inside the sandbox, or delete it, before any check runs.
 
