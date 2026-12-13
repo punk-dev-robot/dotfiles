@@ -115,7 +115,7 @@ model_sota_openai = "openai-codex/astra"       # reviewer-astra (panel)
 # model_workhorse = "openai-codex/gpt-6.2-sol"
 # model_light = "openai-codex/gpt-6.1-terra"
 # model_coord = "openai-codex/gpt-6.2-sol"
-# model_sota = "openai-codex/gpt-6.2-astra"
+# model_sota = "openai-codex/gpt-6.3-astra"
 # model_review_openai = "openai-codex/sol"
 # model_sota_openai = "openai-codex/astra"
 # All-Anthropic (OpenAI down or limited, or the Codex cap is hit):

@@ -6,6 +6,6 @@
     "openai-codex/gpt-6.2-sol",
     "openai-codex/gpt-6.1-terra",
     "anthropic/claude-fable-5-2",
-    "openai-codex/gpt-6.2-astra"
+    "openai-codex/gpt-6.3-astra"
   ]
 }
