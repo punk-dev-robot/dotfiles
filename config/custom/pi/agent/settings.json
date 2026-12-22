@@ -88,7 +88,7 @@
     "agentMaxTurns": 16,
     "model": {
       "provider": "anthropic",
-      "id": "claude-sonnet-5-5",
+      "id": "claude-sonnet-5-6",
       "thinking": "low"
     },
     "showWorkerNotifications": false,

@@ -121,12 +121,12 @@ model_sota_openai = "openai-codex/astra"       # reviewer-astra (panel)
 # model_review_openai = "openai-codex/sol"
 # model_sota_openai = "openai-codex/astra"
 # All-Anthropic (OpenAI down or limited, or the Codex cap is hit):
-# model_strong = "anthropic/claude-opus-5-5"
-# model_workhorse = "anthropic/claude-sonnet-5-5"
-# model_light = "anthropic/claude-sonnet-5-5"
-# model_coord = "anthropic/claude-opus-5-5"
+# model_strong = "anthropic/claude-opus-5-6"
+# model_workhorse = "anthropic/claude-sonnet-5-6"
+# model_light = "anthropic/claude-sonnet-5-6"
+# model_coord = "anthropic/claude-opus-5-6"
 # model_sota = "anthropic/fable"
-# model_review_openai = "anthropic/claude-opus-5-5"
+# model_review_openai = "anthropic/claude-opus-5-6"
 # model_sota_openai = "anthropic/claude-fable-5-2"
 # Child extension entries, relative to ~/.config/pi/agent/; rendered as {{home_dir}}/.config/pi/agent/<entry>.
 # No pi-rtk-optimizer, no pi-caveman in children.
