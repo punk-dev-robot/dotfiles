@@ -109,9 +109,9 @@ model_sota = "anthropic/fable"                 # reviewer, arbiter (panel only)
 model_review_openai = "openai-codex/sol"       # reviewer-sol (default panel side B)
 model_sota_openai = "openai-codex/astra"       # reviewer-astra (panel)
 # ── ONE-PROVIDER SWITCH: new launches only, never mid-session ──
-# Comment out the ACTIVE block, uncomment ONE block below, `dotter deploy`, delegate fresh (do not resume
-# Agents started before the switch). All-OpenAI also needs settings.json defaultProvider/defaultModel.
-# No model overrides while in one-provider mode. Switch back the same way.
+# Routing switches between the latest Anthropic and ChatGPT models only; never restore older pins by reverting commits.
+# To switch to ChatGPT, replace ACTIVE model_* with the All-OpenAI block below, refreshing its pins to current IDs.
+# Set Pi settings.json defaultProvider/defaultModel to match, run `dotter deploy`, and start fresh without model overrides.
 # All-OpenAI (Anthropic down or limited):
 # model_strong = "openai-codex/gpt-6.2-sol"
 # model_workhorse = "openai-codex/gpt-6.2-sol"
