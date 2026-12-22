@@ -97,8 +97,8 @@ default_target_type = "symbolic"
 [base.variables]
 # Herdsman has no alias layer; short provider/family ids resolve to the newest model at pi launch
 # (provider prefix mandatory: bare "sonnet" resolves to openai-codex). Thinking is set per definition.
-# Provider split (thread B, ~/dev/scratch/b-model-prep/decision.md, 2026-12-08): workers on OpenAI,
-# Lead + single review on Anthropic. New values use exact ids (fuzzy ids resolve by string sort, not date).
+# Prior provider split (2026-12-08): OpenAI workers and Anthropic Leads/review.
+# During double usage keep an OpenAI second opinion for Anthropic-authored work.
 # ── ACTIVE: Anthropic execution during double usage; independent review stays split ──
 model_strong = "anthropic/claude-sonnet-5-6"    # dev, researcher, pstack builders, ship, validator
 model_workhorse = "anthropic/claude-sonnet-5-6" # impl, tests, pstack explorers
@@ -117,6 +117,7 @@ model_sota_openai = "openai-codex/astra"       # reviewer-astra (panel)
 # model_workhorse = "openai-codex/gpt-6.2-sol"
 # model_light = "openai-codex/gpt-6.1-terra"
 # model_coord = "openai-codex/gpt-6.2-sol"
+# model_review_pstack = "openai-codex/gpt-6.2-sol"
 # model_sota = "openai-codex/gpt-6.3-astra"
 # model_review_openai = "openai-codex/sol"
 # model_sota_openai = "openai-codex/astra"
@@ -125,6 +126,7 @@ model_sota_openai = "openai-codex/astra"       # reviewer-astra (panel)
 # model_workhorse = "anthropic/claude-sonnet-5-6"
 # model_light = "anthropic/claude-sonnet-5-6"
 # model_coord = "anthropic/claude-opus-5-6"
+# model_review_pstack = "anthropic/claude-opus-5-6"
 # model_sota = "anthropic/fable"
 # model_review_openai = "anthropic/claude-opus-5-6"
 # model_sota_openai = "anthropic/claude-fable-5-2"

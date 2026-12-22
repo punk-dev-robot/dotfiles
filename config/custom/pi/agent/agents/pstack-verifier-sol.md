@@ -2,7 +2,7 @@
 # pstack-profile-sync: manual
 # dotter template (KUB-176): edit in ~/dotfiles, then `dotter deploy`. Vars: .dotter/global.toml [base.variables].
 # pstack leaf: name/description/thinking/body verbatim from pi-pstack-herdsman definitions/pstack-verifier-sol.md (names are hard-coded in its playbooks).
-# upstream model openai-codex/gpt-6.1-sol -> {{model_strong}}; tools/extensions = our `reviewer` kit (codex tools dropped).
+# upstream model openai-codex/gpt-6.1-sol -> {{model_review_pstack}}; tools/extensions = our `reviewer` kit (codex tools dropped).
 name: pstack-verifier-sol
 description: Bounded independent verification with Sol
 model: {{model_review_pstack}}

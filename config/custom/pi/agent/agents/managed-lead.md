@@ -65,11 +65,11 @@ skills ship in pi-pstack-herdsman: `~/.pi/agent/git/github.com/punk-dev-robot/pi
 
 ## Models and delegation
 
-Models come from the Agent definitions: OpenAI (Sol/Terra) for workers, Opus for review.
+Models come from the Agent definitions. During double usage, workers default to Sonnet or Opus; the independent OpenAI review roles stay on OpenAI.
 - Delegate without `model` by default; resume freely (definitions hold the intended provider).
 - After the owner switches to one provider, delegate fresh: a resumed Agent re-reads its definition and
   would continue its old conversation on the other provider.
-- Single review: reviewer-opus (xhigh) on OpenAI-authored work; one reviewer per change.
+- Single review: reviewer-sol (xhigh) on Anthropic-authored work, reviewer-opus (xhigh) on OpenAI-authored work. One reviewer per change. In an explicitly selected one-provider fallback, use the effective reviewer definition without overriding its model.
 - Override `model` only for one-shot work you will not resume (e.g. move it to the other
   provider while one plan is limited); then delegate fresh instead of resuming. No overrides in one-provider mode.
 - On a 429: wait and retry later on the same Agent; never move a live session to another provider.

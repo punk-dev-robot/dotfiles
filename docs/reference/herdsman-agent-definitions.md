@@ -51,13 +51,11 @@ Gotchas:
 
 Herdsman has no model-alias layer; these variables are ours.
 
-- `model_workhorse` / `model_strong` / `model_sota` / `model_review_openai` —
-  short `provider/family` ids (`anthropic/sonnet`, `anthropic/opus`,
-  `anthropic/fable`, `openai-codex/sol`) that pi resolves to the newest model at
-  launch. **The provider prefix is mandatory**: bare `sonnet` resolves to an
-  `openai-codex` model. `thinking:` is a separate per-definition field. A new
-  model release therefore changes agents silently; Logfire's model attribute
-  shows it.
+- Model variables live in `.dotter/global.toml`. Use exact `provider/model-id`
+  pins for versions that must stay fixed; aliases like `anthropic/fable` and
+  `openai-codex/sol` resolve at launch. `model_review_pstack` preserves the
+  independent pstack review/advice/verification model across worker changes.
+  `thinking:` is separate and set per definition.
 - `ext_base`, `ext_web`, `ext_ponytail`, `ext_context_events` — lists of
   extension entry files relative to `~/.config/pi/agent/`, rendered per entry as
   `{{@root.home_dir}}/.config/pi/agent/{{this}}` inside `{{#each}}`
@@ -112,7 +110,7 @@ cannot be delegated to. **Locked** (parser rejects): `enabled`, `agents`,
 `permission`, and `systemPromptMode: replace`. Herdsman always adds the Lead
 coordination tools (the nine delegation tools, `message_supervisor`,
 `list_peers`, `message_peer`) to `tools:`; the supervisor/peer ones only go
-live inside a real Herdr-managed Lead. **Overlaid:** model `{{model_strong}}`
+live inside a real Herdr-managed Lead. **Overlaid:** model `{{model_coord}}`
 / `high` (same as the main session), our main-session working tools instead of
 the bundled coordination-only `tools: []`, dev's skills, `ext_base` +
 `ext_context_events` (no pi-herdr, caveman, web, OM or
@@ -141,8 +139,9 @@ Model map (1:1 by upstream tier):
 
 | Upstream model | Ours | Roles |
 |---|---|---|
-| `openai-codex/gpt-6.1-sol` | `{{model_strong}}` | advisor, bug-fix, poteto-agent, researcher, reviewer, verifier-sol |
-| `openai-codex/gpt-6-astra` | `{{model_sota}}` | perf-issue, verifier |
+| `openai-codex/gpt-6.1-sol` | `{{model_strong}}` | bug-fix, poteto-agent, researcher |
+| `openai-codex/gpt-6-astra` | `{{model_strong}}` | perf-issue |
+| Sol or Astra | `{{model_review_pstack}}` | advisor, reviewer, verifier, verifier-sol |
 | `openai-codex/gpt-6-luna` | `{{model_workhorse}}` | hillclimb, how-explorer, investigator |
 
 Kit map (tools + extensions copied from our matching definition; upstream's

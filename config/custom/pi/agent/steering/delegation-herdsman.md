@@ -13,8 +13,9 @@ the Agent descriptions cover routing; these are the house rules on top.
   stop, brief, dispatch. A chain of small dependent lookups counts; its sum is the bulk.
 - External systems: one small op (a comment, a status change, one issue read) inline via `codemode`,
   filtered in code; bulk or multi-step work goes to `comms`.
-- A finished change goes to `reviewer-opus` before you call it done. Inside an active poteto-mode playbook its
-  `pstack-*` role table wins.
+- Send a finished change to `reviewer-sol` for Anthropic-authored work or `reviewer-opus` for OpenAI-authored
+  work before calling it done. Inside an active poteto-mode playbook its `pstack-*` table wins. Do not override
+  the reviewer model in an explicit one-provider fallback.
 - At most 5 live Agents in a Herdsman Lead, 4 elsewhere, counting every sub-agent spawned under you; each is a
   full pi in its own pane.
 - The task carries everything the agent needs from this chat: decisions, constraints, findings.
