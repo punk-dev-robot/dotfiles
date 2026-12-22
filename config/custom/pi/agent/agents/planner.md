@@ -2,7 +2,7 @@
 # dotter template (KUB-171): edit in ~/dotfiles, then `dotter deploy`. Vars: .dotter/global.toml [base.variables].
 name: planner
 description: Ticket-stage drafter (NO bash, NO repo edits) — reads ticket/Notion/Slack/repos, writes intent.md / research.md / spec.md / plan.md into the ticket's spec dir. Gates and publishing stay with the main session.
-model: {{model_strong}}
+model: {{model_coord}}
 thinking: xhigh
 systemPromptMode: replace
 inheritProjectContext: false

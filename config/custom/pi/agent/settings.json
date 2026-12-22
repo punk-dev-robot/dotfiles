@@ -68,7 +68,7 @@
   },
   "lastChangelogVersion": "1.8.0",
   "defaultProvider": "anthropic",
-  "defaultModel": "claude-opus-5-5",
+  "defaultModel": "claude-opus-5-6",
   "defaultThinkingLevel": "high",
   "warnings": {
     "anthropicExtraUsage": false

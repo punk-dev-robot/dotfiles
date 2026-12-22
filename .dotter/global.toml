@@ -55,6 +55,7 @@ default_target_type = "symbolic"
 "config/custom/pi/agent/agents/managed-lead.md" = { target = "~/.config/pi/agent/coordinators/leads/managed-lead.md", type = "template" }
 # Chief coordinator profile (Inbox holder); kept outside agents/ so it is not an Agent definition.
 "config/custom/pi/agent/coordinators/chief.md" = { target = "~/.config/pi/agent/coordinators/chief.md", type = "template" }
+"config/custom/pi/agent/coordinators/managers/manager.md" = { target = "~/.config/pi/agent/coordinators/managers/manager.md", type = "template" }
 # Thread B: Herdsman user config (model overrides). Real file: Herdsman's own writer replaces the path by rename.
 "config/custom/pi/agent/pi-herdsman/config.json" = { target = "~/.config/pi/agent/pi-herdsman/config.json", type = "template" }
 # enabled:false overlays: template (= real file copy) because Herdsman skips symlinks (readdir isFile, agent-definitions.ts:159).
@@ -98,11 +99,12 @@ default_target_type = "symbolic"
 # (provider prefix mandatory: bare "sonnet" resolves to openai-codex). Thinking is set per definition.
 # Provider split (thread B, ~/dev/scratch/b-model-prep/decision.md, 2026-12-08): workers on OpenAI,
 # Lead + single review on Anthropic. New values use exact ids (fuzzy ids resolve by string sort, not date).
-# ── ACTIVE: split (default) ──
-model_strong = "openai-codex/gpt-6.2-sol"      # dev, planner, researcher, pstack-*, ship, validator
-model_workhorse = "openai-codex/gpt-6.2-sol"   # impl, tests, pstack explorers
-model_light = "openai-codex/gpt-6.1-terra"     # recon, comms
-model_coord = "anthropic/claude-opus-5-5"      # managed-lead, reviewer-opus, arbiter-opus
+# ── ACTIVE: Anthropic execution during double usage; independent review stays split ──
+model_strong = "anthropic/claude-sonnet-5-6"    # dev, researcher, pstack builders, ship, validator
+model_workhorse = "anthropic/claude-sonnet-5-6" # impl, tests, pstack explorers
+model_light = "anthropic/claude-sonnet-5-6"     # recon, comms
+model_coord = "anthropic/claude-opus-5-6"       # managed-lead, manager, planner, reviewer-opus, arbiter-opus
+model_review_pstack = "openai-codex/gpt-6.2-sol" # independent pstack reviewers, advisor, verifiers
 model_sota = "anthropic/fable"                 # reviewer, arbiter (panel only)
 model_review_openai = "openai-codex/sol"       # reviewer-sol (default panel side B)
 model_sota_openai = "openai-codex/astra"       # reviewer-astra (panel)

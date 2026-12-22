@@ -5,7 +5,7 @@
 # upstream model openai-codex/gpt-6.1-sol -> {{model_strong}}; tools/extensions = our `recon` kit (codex tools dropped).
 name: pstack-reviewer
 description: Bounded pstack reviewer
-model: {{model_strong}}
+model: {{model_review_pstack}}
 thinking: low
 systemPromptMode: append
 inheritProjectContext: true

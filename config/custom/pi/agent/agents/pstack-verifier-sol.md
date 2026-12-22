@@ -5,7 +5,7 @@
 # upstream model openai-codex/gpt-6.1-sol -> {{model_strong}}; tools/extensions = our `reviewer` kit (codex tools dropped).
 name: pstack-verifier-sol
 description: Bounded independent verification with Sol
-model: {{model_strong}}
+model: {{model_review_pstack}}
 thinking: medium
 systemPromptMode: append
 inheritProjectContext: true
