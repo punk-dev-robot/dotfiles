@@ -37,11 +37,11 @@ Three knobs, three separate jobs — no shared formula:
 - **How much survives** → `keepRecentTokens`. Post-compaction request ≈ system+tools (~50K) + OM summary (10–20K) + 40K verbatim ≈ 100–110K.
 - **Overflow net** → `reserveTokens`. Threshold `window − reserve` (436K/336K/936K for Sol/Astra/Anthropic — should never be reached).
 
-Steady state on a long session: oscillates ~105K ↔ ~230K; the 150K nudge fires mid-cycle. System+tools prefix stays cache-hot across compaction; the summary onward is one ~60K cache write.
+Steady state on a long session: oscillates ~105K ↔ ~230K. System+tools prefix stays cache-hot across compaction; the summary onward is one ~60K cache write.
 
 Extensions: **pi-observational-memory** is the mechanism (supplies the summary via `session_before_compact`, inherits pi's `keepRecentTokens` cut). **pi-recap** is orthogonal — stored via `appendEntry`, never in LLM context, no compaction.
 
-Target: **never reach 270K** on Claude. `context-nudge.ts` (extension) warns once at 150K: prefer `/punk-handoff` at a semantic boundary over a compaction summary when the goal is shifting anyway.
+Target: **never reach 270K** on Claude.
 
 ## Anthropic prompt-cache rules that bite
 
