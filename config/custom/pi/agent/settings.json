@@ -1,10 +1,5 @@
 {
   "packages": [
-    "npm:pi-terminal-theme",
-    "npm:pi-vim",
-    "npm:@pi-kaush/pi-double-paste@0.1.0",
-    "npm:pi-image-tools",
-    "npm:pi-rtk-optimizer",
     "npm:pine-of-glass",
     "npm:pi-observational-memory",
     "npm:@ff-labs/pi-fff",
@@ -15,13 +10,12 @@
         "-skills/ponytail-gain/SKILL.md",
         "-skills/ponytail-help/SKILL.md",
         "+skills/ponytail-review/SKILL.md",
-        "+skills/ponytail-audit/SKILL.md"
+        "+skills/ponytail-audit/SKILL.md",
+        "-skills/ponytail-task-to-pr/SKILL.md"
       ]
     },
-    "npm:pi-caveman",
     "npm:pi-mcp-adapter",
     "npm:pi-advisor-flow",
-    "npm:@ogulcancelik/pi-herdr",
     "npm:pi-web-access",
     {
       "source": "npm:context-mode",
@@ -32,18 +26,11 @@
     "npm:@plannotator/pi-extension",
     "npm:pi-skills-manager",
     "npm:@d3ara1n/pi-context-include",
-    "npm:@henryqw/pi-task-models",
     "git:github.com/punk-dev-robot/pi-otel@95d314aba36a7ebc43298fd4523e09e52512d956",
     "npm:pi-ask-user",
     "npm:@gotgenes/pi-anthropic-auth",
-    "git:github.com/punk-dev-robot/pi-pstack-herdsman@1a71239001216c6a316f6b97b2194f03e53fe7f6",
     "npm:pi-open-tui",
-    "npm:pi-tool-display",
-    "npm:@capdiem/pi-todo",
-    "npm:pi-prs",
-    "git:github.com/boadij/pi-file",
-    "npm:pi-bots",
-    "npm:pi-herdsman@0.58.4"
+    "npm:pi-tool-manager"
   ],
   "extensions": [
     "-builtin:mcp",
@@ -66,9 +53,9 @@
       "maxRetries": 0
     }
   },
-  "lastChangelogVersion": "1.8.0",
-  "defaultProvider": "anthropic",
-  "defaultModel": "claude-opus-5-6",
+  "lastChangelogVersion": "1.10.0",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6.3-astra",
   "defaultThinkingLevel": "high",
   "warnings": {
     "anthropicExtraUsage": false
@@ -87,19 +74,19 @@
     "observationsPoolTargetTokens": 10000,
     "agentMaxTurns": 16,
     "model": {
-      "provider": "anthropic",
-      "id": "claude-sonnet-5-6",
+      "provider": "openai-codex",
+      "id": "gpt-6.3-astra",
       "thinking": "low"
     },
     "showWorkerNotifications": false,
     "passive": false,
     "debugLog": false
   },
-  "hideThinkingBlock": false,
+  "hideThinkingBlock": true,
   "quietStartup": false,
   "collapseChangelog": true,
   "clearOnStart": true,
-  "theme": "terminal",
+  "theme": "system",
   "otel": {
     "enabled": true,
     "endpoint": "https://logfire-eu.pydantic.dev",
@@ -121,12 +108,12 @@
     "{\"source\":\"npm:pi-rtk-optimizer\",\"scope\":\"user\"}": "0.9.0",
     "{\"source\":\"npm:pine-of-glass\",\"scope\":\"user\"}": "0.18.4",
     "{\"source\":\"npm:pi-mcp-adapter@2.32.1\",\"scope\":\"user\"}": "2.32.1",
-    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.18.1",
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.19.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.49.0",
     "{\"source\":\"npm:pi-herdsman\",\"scope\":\"user\"}": "0.57.0",
     "{\"source\":\"npm:pi-multi-account\",\"scope\":\"user\"}": "1.28.1",
-    "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.7.0",
-    "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.10",
+    "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.9.0",
+    "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.5.1",
     "{\"source\":\"npm:pi-tool-display\",\"scope\":\"user\"}": "0.5.0",
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
     "{\"source\":\"../../../dev/oss/pi-herdsman.fix-coordinator-pane-shell-race\",\"scope\":\"user\"}": "0.57.0",
@@ -138,5 +125,13 @@
     "cacheWarming": false,
     "compactionCosts": false,
     "reasoningDrops": false
-  }
+  },
+  "skills": [
+    "-skills/omarchy-contribute/SKILL.md",
+    "-skills/omarchy-make-app/SKILL.md",
+    "-skills/omarchy-make-game/SKILL.md",
+    "-skills/omarchy-make-theme/SKILL.md",
+    "-../../.agents/skills/plannotator-last/SKILL.md",
+    "-../../.agents/skills/swap-bet/SKILL.md"
+  ]
 }

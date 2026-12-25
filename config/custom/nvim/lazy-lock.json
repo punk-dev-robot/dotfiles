@@ -37,7 +37,7 @@
   "mini.comment": { "branch": "main", "commit": "849c243e0fc5265c95e751cf8ece23f20daa4dd5" },
   "mini.diff": { "branch": "main", "commit": "92385df93f81a0934e50c03615865041bc074b28" },
   "mini.hipatterns": { "branch": "main", "commit": "012ae1f3070ad47973d09c730091be2ee4bef09c" },
-  "mini.icons": { "branch": "main", "commit": "5d58117d176c133f4cb5585ec8cb3450881c89a0" },
+  "mini.icons": { "branch": "main", "commit": "a1cd71362cf7dbb60dd9cdcfbd3cda9665b2b4a4" },
   "mini.move": { "branch": "main", "commit": "640f7e3524e4d749d4dcaf1b462d974c3d38bd73" },
   "mini.pairs": { "branch": "main", "commit": "e332261859814c307e72458222070f84b6d6f4e8" },
   "mini.surround": { "branch": "main", "commit": "77f376bdebb3440ad13bc40b48062b29bccb7577" },

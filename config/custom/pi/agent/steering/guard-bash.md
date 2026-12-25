@@ -17,6 +17,5 @@ deny:
   - '^cd\s+(\$PWD|\$\{PWD\}|\.|<cwd>)(\s|$)'
 strikes: 3
 ---
-Bash is for processes. Navigate with `read` (start/end for ranges), `grep`, `find`, `ls`.
-Edit with `edit`. Scripts go through `ctx_execute`. Source outside this repo (node_modules,
-site-packages, ~/.config) → dispatch `recon`.
+Bash is for processes. Navigate with `read` (offset/limit for ranges), `grep` and `find`.
+Edit with `edit`. Scripts go through `ctx_execute`.

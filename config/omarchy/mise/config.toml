@@ -7,6 +7,7 @@ hadolint = "latest"
 node = "26"  # major pin: `mise up` follows patch/minor
 opa = "latest"
 gcloud = "latest"
+"github:gastownhall/beads" = "latest"
 
 [settings.upgrade]
 

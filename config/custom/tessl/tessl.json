@@ -1,27 +1,8 @@
 {
   "name": "project",
   "dependencies": {
-    "DrCatHicks/learning-opportunities": {
-      "version": "3862d2eb6e93427f1f163a54360d11ef943b88b7",
-      "source": "https://github.com/DrCatHicks/learning-opportunities",
-      "include": {
-        "skills": [
-          "learning-opportunities",
-          "orient"
-        ]
-      }
-    },
-    "DrCatHicks/learning-goal": {
-      "version": "35370cb71f899e472cd4c542e4b31ef2a786a3a3",
-      "source": "https://github.com/DrCatHicks/learning-goal",
-      "include": {
-        "skills": [
-          "learning-goal"
-        ]
-      }
-    },
     "mattpocock/skills": {
-      "version": "abeeaf95660ba9e8b7c753eb38f441ca707a8823",
+      "version": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
       "source": "https://github.com/mattpocock/skills",
       "include": {
         "skills": [
@@ -50,10 +31,6 @@
         ]
       }
     },
-    "plannotator/effective-html": {
-      "version": "5ce160a3e76dc1c0f9301f8a1903704ec607636a",
-      "source": "https://github.com/plannotator/effective-html"
-    },
     "humanlayer/skills": {
       "version": "4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329",
       "source": "https://github.com/humanlayer/skills",
@@ -68,7 +45,7 @@
       }
     },
     "repowise-dev/repowise": {
-      "version": "7878bfec0b24d93f98b06fffa4f96176cef8a181",
+      "version": "5e1f778a463bd22dc75e3ead6509d44e97771eb2",
       "source": "https://github.com/repowise-dev/repowise",
       "include": {
         "skills": [
@@ -78,25 +55,6 @@
           "codebase-exploration",
           "dead-code-cleanup",
           "pre-modification-check"
-        ]
-      }
-    },
-    "plannotator/herdr-annotate": {
-      "version": "cb0a8e6225e33f4662096cb450e2c1e18b244b07",
-      "source": "https://github.com/plannotator/herdr-annotate",
-      "include": {
-        "skills": [
-          "plannotator-tui"
-        ]
-      }
-    },
-    "getsentry/skills": {
-      "version": "a582c51ee29d0f35e6ac321340796f77d43da733",
-      "source": "https://github.com/getsentry/skills",
-      "include": {
-        "skills": [
-          "find-bugs",
-          "iterate-pr"
         ]
       }
     }

@@ -5,10 +5,6 @@
     "outputGuard": true
   },
   "mcpServers": {
-    "sentry": {
-      "url": "https://mcp.sentry.dev/mcp",
-      "lifecycle": "lazy"
-    },
     "incidentio": {
       "url": "https://mcp.incident.io/mcp",
       "lifecycle": "lazy"
@@ -35,14 +31,6 @@
       "url": "http://localhost:3000/mcp",
       "lifecycle": "lazy",
       "description": "agentgateway: exa, firecrawl, linear, context7 (tools prefixed by upstream name)"
-    },
-    "gmail": {
-      "url": "https://gmailmcp.googleapis.com/mcp/v1",
-      "lifecycle": "lazy"
-    },
-    "calendar": {
-      "url": "https://calendarmcp.googleapis.com/mcp/v1",
-      "lifecycle": "lazy"
     },
     "newrelic": {
       "url": "http://localhost:3000/newrelic",

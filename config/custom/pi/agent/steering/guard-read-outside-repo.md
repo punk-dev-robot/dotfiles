@@ -9,4 +9,4 @@ deny:
   - '(node_modules|site-packages|\.local/share|/tmp)/'
 strikes: 3
 ---
-Installed-package / other-repo source goes to `recon`.
+For installed packages and external source, read only the relevant range with `offset` and `limit`.
