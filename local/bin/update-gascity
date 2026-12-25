@@ -10,7 +10,7 @@
 #   update-gascity           update (exits 2 while rig agents are working)
 #   update-gascity --force   update even while rig agents are working
 #
-# Rollback: ~/dev/kolhoz/docs/operations.md.
+# Rollback: ~/dev/kolhoz/docs/operations.md, "Roll back".
 
 set -euo pipefail
 
