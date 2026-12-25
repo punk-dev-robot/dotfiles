@@ -15,7 +15,6 @@ deny:
   - '^(python[0-9.]*|node|perl|ruby)\s+(-c\b|-e\b|-(\s|$))'
   - '^python[0-9.]*\s+\S+\.py\b'
   - '^cd\s+(\$PWD|\$\{PWD\}|\.|<cwd>)(\s|$)'
-strikes: 3
 ---
 Bash is for processes. Navigate with `read` (offset/limit for ranges), `grep` and `find`.
 Edit with `edit`. Scripts go through `ctx_execute`.

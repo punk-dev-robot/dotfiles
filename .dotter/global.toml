@@ -77,8 +77,6 @@ default_target_type = "symbolic"
 "config/custom/pi/agent/agents/pstack-verifier-sol.md" = { target = "~/.config/pi/agent/agents/pstack-verifier-sol.md", type = "template" }
 # vendored pi-lsp (patched, see its package.json); lives outside the recursive pi/agent map so node_modules is not walked; whole-dir symlink. `npm install` inside after clone.
 "config/custom/pi-lsp" = { target = "~/.config/pi/agent/extensions/pi-lsp", type = "symbolic", recurse = false }
-# @firstpick/pi-extension-tools (/tools) resource defaults; path via PI_WEBUI_SETTINGS_FILE in .zshenv
-"config/custom/pi/webui/settings.json" = "~/.config/pi/webui/settings.json"
 # tessl global skill manifest (which plugins/skills are installed; excludes derived from it).
 # After changing: tessl install -g ... then tessl-cock-prefix. Do NOT run tessl inside ~/.tessl.
 "config/custom/tessl/tessl.json" = "~/.tessl/tessl.json"

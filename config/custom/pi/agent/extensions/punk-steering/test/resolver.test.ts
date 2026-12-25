@@ -1,12 +1,10 @@
 // Run: node --test config/custom/pi/agent/extensions/punk-steering/test/resolver.test.ts
 // External behaviour only: rule files + tool list + level + probe outcomes → actions.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
-import { tmpdir } from "node:os";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { guard, guardAction, isSubagent, mergeRules, normalise, parseRule, parseRules, renderBriefings, resolve, type Rule } from "../resolver.ts";
+import { guard, mergeRules, normalise, parseRule, parseRules, rejection, renderBriefings, resolve, type Rule } from "../resolver.ts";
 
 const FIX = join(import.meta.dirname, "fixtures");
 const load = (dir: "global" | "project") =>
@@ -119,7 +117,6 @@ test("guard rule files parse with the tiny frontmatter parser", () => {
 	assert.equal(bash.kind, "guard");
 	assert.deepEqual(bash.when.tools, ["bash"]);
 	assert.equal(bash.guard!.field, "command");
-	assert.equal(bash.guard!.strikes, 3);
 	assert.ok(bash.guard!.allow.some((a) => a.startsWith("override:")));
 	assert.equal(reader.guard!.tool, "read");
 	assert.equal(reader.guard!.field, "path");
@@ -193,68 +190,10 @@ test("guard rules are gated by when.tools and surface in resolve().guards", () =
 	assert.equal(resolve(rs, ["bash"], "advise").briefings.length, 0);
 });
 
-test("strike ladder: reject 1–2, block at 3 (main session); observe never enforces", () => {
+// Why: observe is for measuring a rule before trusting it, so it must never reject a call.
+test("a violation is rejected with the rule text at advise, and only counted at observe", () => {
 	const v = guard(bash, "head -5 f", OTHER);
-	const s1 = guardAction(bash, v, 1, "advise", false);
-	assert.equal(s1.enforced, true);
-	assert.equal(s1.handoff, false);
-	assert.match(s1.reason!, /strike 1 of 3; at 3 this session is blocked and must hand off/);
-	assert.match(s1.reason!, /Denied: head -5 f\. Bash is for processes/);
-	assert.equal(guardAction(bash, v, 2, "advise", false).handoff, false);
-	const s3 = guardAction(bash, v, 3, "advise", false);
-	assert.equal(s3.handoff, true);
-	assert.match(s3.reason!, /strike 3 of 3\. Session blocked\. Invoke the punk-handoff skill now/);
-	const obs = guardAction(bash, v, 3, "observe", false);
-	assert.deepEqual(obs, { enforced: false, handoff: false });
-});
-
-test("subagents: rejected on every violation, never blocked, no handoff text", () => {
-	const v = guard(bash, "head -5 f", OTHER);
-	for (const n of [1, 3, 7]) {
-		const a = guardAction(bash, v, n, "advise", true);
-		assert.equal(a.handoff, false, `strike ${n} must not hand off in a subagent`);
-		assert.match(a.reason!, new RegExp(`strike ${n}\\. Denied:`));
-		assert.doesNotMatch(a.reason!, /punk-handoff|Session blocked/);
-	}
-	assert.equal(guardAction(bash, v, 5, "observe", true).enforced, false);
-});
-
-// Why: a child classified as main gets strike-3 → punk-handoff, spawning an unowned pane mid-task.
-test("isSubagent: herdsman env marks a child even when it has herdr tools", () => {
-	const herdr = ["read", "bash", "herdr_layout", "herdr_agent"];
-	assert.equal(isSubagent({ PI_SUBAGENT_CHILD: "1" }, herdr, "do X"), true);
-	assert.equal(isSubagent({ PI_HERDSMAN_AGENT_DEFINITION: "dev" }, herdr, "do X"), true);
-	assert.equal(isSubagent({}, herdr, "Workflow: review\nAgent: a"), true, "piewf children (until piewf is removed)");
-	assert.equal(isSubagent({}, ["read", "bash"], "do X"), true, "no herdr tools → cannot hand off → child");
-	assert.equal(isSubagent({}, herdr, "fix the bug"), false, "main session keeps the strike-3 handoff");
-	assert.equal(isSubagent({ PI_SUBAGENT_CHILD: "0" }, herdr, "fix the bug"), false);
-});
-
-// ─── check guards: state, not patterns
-
-const wtGuard = guardRule("guard-swapc-worktree.md");
-
-test("a guard may use a check instead of deny patterns", () => {
-	assert.equal(wtGuard.guard!.tool, "delegate_project");
-	assert.equal(wtGuard.guard!.field, "branch");
-	assert.deepEqual(wtGuard.guard!.deny, []);
-	assert.ok(wtGuard.guard!.check);
-	assert.throws(() => parseRule("x", "---\nkind: guard\ntool: t\n---\nb", "global"), /deny pattern or a check/);
-});
-
-test("swapc worktree check: only swapc repos need a wt worktree for the delegated branch", () => {
-	const home = mkdtempSync(join(tmpdir(), "steer-wt-"));
-	const git = (cwd: string, ...a: string[]) => spawnSync("git", ["-C", cwd, ...a], { encoding: "utf8" });
-	const repo = (dir: string) => { mkdirSync(dir, { recursive: true }); git(dir, "init", "-q", "-b", "develop"); git(dir, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "i"); return dir; };
-	const swapc = repo(join(home, "dev", "swapc", "shopmr"));
-	const other = repo(join(home, "dev", "oss", "tool"));
-	git(swapc, "worktree", "add", "-q", "-b", "AGIT-1-ready", join(home, "dev", "swapc", "shopmr.AGIT-1-ready"));
-	const run = (cwd: string, branch: string) => spawnSync("sh", ["-c", wtGuard.guard!.check!, "steering-check", branch], { cwd, encoding: "utf8", env: { ...process.env, HOME: home } });
-
-	assert.equal(run(swapc, "AGIT-1-ready").status, 0, "wt pre-created the worktree → delegate proceeds");
-	const missing = run(swapc, "AGIT-2-new");
-	assert.notEqual(missing.status, 0, "no worktree yet → blocked");
-	assert.match(missing.stdout, /wt -C .*shopmr switch --create AGIT-2-new --no-cd -y/, "reason names the exact fix");
-	assert.match(run(swapc, "").stdout, /explicit branch/, "Herdsman would invent a branch wt never created");
-	assert.equal(run(other, "AGIT-2-new").status, 0, "repos outside ~/dev/swapc are not gated");
+	assert.match(rejection(bash, v, "advise")!, /Denied: head -5 f\. Bash is for processes/);
+	assert.equal(rejection(bash, v, "observe"), undefined);
+	assert.equal(rejection(bash, guard(bash, "git status", OTHER), "advise"), undefined);
 });

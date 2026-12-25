@@ -15,9 +15,6 @@ export interface GuardSpec {
 	/** an entry prefixed `override:` passes *and* is logged as an override instead of a silent pass */
 	allow: string[];
 	deny: string[];
-	strikes: number;
-	/** sh command run per call with the field value as $1 ("" when absent); non-zero exit blocks, stdout is the reason. No strikes. */
-	check?: string;
 }
 
 export interface Rule {
@@ -150,15 +147,12 @@ export function parseRule(name: string, text: string, source: Rule["source"] = "
 	if (kind === "guard") {
 		const tool = str(fm.tool, "tool") ?? "bash";
 		const deny = strList(fm.deny, "deny");
-		const check = str(fm.check, "check");
-		if (deny.length === 0 && !check) throw new Error("guard needs at least one deny pattern or a check");
+		if (deny.length === 0) throw new Error("guard needs at least one deny pattern");
 		guard = {
 			tool,
 			field: str(fm.field, "field") ?? (tool === "read" ? "path" : "command"),
 			allow: strList(fm.allow, "allow"),
 			deny,
-			strikes: typeof fm.strikes === "number" ? fm.strikes : 3,
-			...(check ? { check } : {}),
 		};
 		for (const p of [...guard.allow, ...guard.deny]) compile(p, ""); // fail the rule, not the tool call, on a bad regex
 	}
@@ -423,44 +417,10 @@ export function guard(rule: Rule, input: string, cwd = ""): Verdict {
 	return { verdict: "pass" };
 }
 
-export interface GuardAction {
-	/** level is advise+ : the call is rejected. observe counts and logs only. */
-	enforced: boolean;
-	/** 3rd strike in a main session: reduce tools to HANDOFF_TOOLS and notify. Never true for subagents. */
-	handoff: boolean;
-	reason?: string;
-}
-
-/**
- * What the adapter does with a violation. Subagents (piewf roles) are rejected on every
- * violation but never blocked — the parent reruns them, a handoff would strand the brief.
- */
-/**
- * Is this pi session a delegated child (never blocked, never handed off) rather than a main session?
- * 1. pi-herdsman delegated agents carry PI_SUBAGENT_CHILD=1 / PI_HERDSMAN_AGENT_DEFINITION (verified at runtime).
- *    Managed Leads (Manager → delegate_project) get no env (#391); our managed-lead overlay has no herdr_* tools, so they classify as subagents (KUB-173).
- * 2. No herdr pane tools: children can't run punk-handoff anyway.
- * 3. piewf children: first user message starts with "Workflow: ". Remove with piewf (KUB-171 go decision).
- */
-export function isSubagent(env: Record<string, string | undefined>, tools: string[], firstUserText: string): boolean {
-	if (env.PI_SUBAGENT_CHILD === "1" || env.PI_HERDSMAN_AGENT_DEFINITION) return true;
-	if (!tools.includes("herdr_layout") && !tools.includes("herdr_agent")) return true;
-	return firstUserText.trimStart().startsWith("Workflow: ");
-}
-
-export function guardAction(rule: Rule, v: Verdict, strikes: number, level: Level, subagent: boolean): GuardAction {
-	const max = rule.guard?.strikes ?? 3;
-	const enforced = level === "advise" || level === "rewrite";
-	if (v.verdict !== "violation" || !enforced) return { enforced, handoff: false };
-	if (!subagent && strikes >= max) {
-		return {
-			enforced,
-			handoff: true,
-			reason: `steering/${rule.name} — strike ${max} of ${max}. Session blocked. Invoke the punk-handoff skill now (read ~/.agents/skills/punk-handoff/SKILL.md and follow it; argument: 'blocked by steering/${rule.name} after ${max} violations — continue the task in a fresh session'), then stop.`,
-		};
-	}
-	const budget = subagent ? `strike ${strikes}` : `strike ${strikes} of ${max}; at ${max} this session is blocked and must hand off`;
-	return { enforced, handoff: false, reason: `steering/${rule.name} — ${budget}. Denied: ${v.segment}. ${rule.body}` };
+/** Rejection text for a violation; undefined at observe, which only counts and logs. */
+export function rejection(rule: Rule, v: Verdict, level: Level): string | undefined {
+	if (v.verdict !== "violation" || (level !== "advise" && level !== "rewrite")) return undefined;
+	return `steering/${rule.name} — Denied: ${v.segment}. ${rule.body}`;
 }
 
 /** System-prompt block for applicable briefings; empty string when none. */

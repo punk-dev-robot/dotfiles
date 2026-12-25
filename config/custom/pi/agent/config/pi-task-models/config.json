@@ -1,9 +1,0 @@
-{
-  "profiles": {
-    "fast": {
-      "primary": { "model": "anthropic/claude-sonnet-5-6", "thinkingLevel": "low" },
-      "fallback": { "model": "openai-codex/gpt-6.1-sol", "thinkingLevel": "low" }
-    }
-  },
-  "tasks": {}
-}

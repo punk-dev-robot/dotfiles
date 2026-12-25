@@ -26,11 +26,9 @@
     "npm:@plannotator/pi-extension",
     "npm:pi-skills-manager",
     "npm:@d3ara1n/pi-context-include",
-    "git:github.com/punk-dev-robot/pi-otel@95d314aba36a7ebc43298fd4523e09e52512d956",
-    "npm:pi-ask-user",
+    "git:github.com/punk-dev-robot/pi-otel@49ca0b7c1707de70a9290ab5154ab2b6c0a2b51d",
     "npm:@gotgenes/pi-anthropic-auth",
-    "npm:pi-open-tui",
-    "npm:pi-tool-manager"
+    "npm:pi-open-tui"
   ],
   "extensions": [
     "-builtin:mcp",
@@ -103,22 +101,12 @@
     }
   },
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:@pi-kaush/pi-double-paste@0.1.0\",\"scope\":\"user\"}": "0.1.0",
-    "{\"source\":\"npm:pi-image-tools\",\"scope\":\"user\"}": "1.4.0",
-    "{\"source\":\"npm:pi-rtk-optimizer\",\"scope\":\"user\"}": "0.9.0",
     "{\"source\":\"npm:pine-of-glass\",\"scope\":\"user\"}": "0.18.4",
-    "{\"source\":\"npm:pi-mcp-adapter@2.32.1\",\"scope\":\"user\"}": "2.32.1",
     "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.19.0",
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.49.0",
-    "{\"source\":\"npm:pi-herdsman\",\"scope\":\"user\"}": "0.57.0",
-    "{\"source\":\"npm:pi-multi-account\",\"scope\":\"user\"}": "1.28.1",
     "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.9.0",
     "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.5.1",
-    "{\"source\":\"npm:pi-tool-display\",\"scope\":\"user\"}": "0.5.0",
-    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
-    "{\"source\":\"../../../dev/oss/pi-herdsman.fix-coordinator-pane-shell-race\",\"scope\":\"user\"}": "0.57.0",
-    "{\"source\":\"git:github.com/boadij/pi-file\",\"scope\":\"user\"}": "0.1.2",
-    "{\"source\":\"npm:pi-herdsman@0.58.4\",\"scope\":\"user\"}": "0.58.4"
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1"
   },
   "notices": {
     "cacheMisses": false,
@@ -131,7 +119,6 @@
     "-skills/omarchy-make-app/SKILL.md",
     "-skills/omarchy-make-game/SKILL.md",
     "-skills/omarchy-make-theme/SKILL.md",
-    "-../../.agents/skills/plannotator-last/SKILL.md",
-    "-../../.agents/skills/swap-bet/SKILL.md"
+    "-../../.agents/skills/plannotator-last/SKILL.md"
   ]
 }

@@ -11,12 +11,11 @@ import { basename, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
   guard,
-  guardAction,
-  isSubagent as isSubagentSession,
   LEVELS,
   type Level,
   mergeRules,
   parseRules,
+  rejection,
   renderBriefings,
   resolve,
   type Resolution,
@@ -65,7 +64,7 @@ export default function (pi: ExtensionAPI) {
   const timedOut = new Set<string>(); // inconclusive probes: never trigger on_fail
   let last: Resolution | undefined;
   let stopPending = false;
-  let strikes = 0; // per session, shared across guard rules; overrides do not count
+  let violations = 0; // per session, shared across guard rules; overrides do not count
   let verdictLog: string[] = [];
   let applied = false;
   let cwd = process.cwd();
@@ -86,24 +85,6 @@ export default function (pi: ExtensionAPI) {
       },
     });
   };
-
-  // Subagents are never blocked: their owner reruns them. Decision lives in resolver.ts (isSubagent).
-  const firstUserText = (ctx: any) => {
-    try {
-      for (const e of ctx.sessionManager.getEntries()) {
-        if (e.type !== "message" || e.message?.role !== "user") continue;
-        const c = e.message.content;
-        return typeof c === "string"
-          ? c
-          : Array.isArray(c)
-            ? c.map((p: any) => p?.text ?? "").join("")
-            : "";
-      }
-    } catch {}
-    return "";
-  };
-  const isSubagent = (ctx: any) =>
-    isSubagentSession(process.env, pi.getActiveTools(), firstUserText(ctx));
 
   const load = (cwd: string, trusted: boolean) => {
     level = readLevel();
@@ -129,7 +110,7 @@ export default function (pi: ExtensionAPI) {
       );
     load(ctx.cwd, ctx.isProjectTrusted());
     cwd = ctx.cwd;
-    strikes = 0;
+    violations = 0;
     verdictLog = [];
     applied = false;
     if (loadErrors.length && ctx.hasUI)
@@ -242,40 +223,6 @@ export default function (pi: ExtensionAPI) {
     if (level === "off" || !last?.guards.length) return;
     for (const { rule, level: lv } of last.guards) {
       if (lv === "off" || rule.guard!.tool !== event.toolName) continue;
-      if (rule.guard!.check) {
-        // state check, not a pattern: a missing setup step is not misbehaviour, so no strike
-        const raw = (event.input as Record<string, unknown> | undefined)?.[
-          rule.guard!.field
-        ];
-        const r = await pi.exec(
-          "sh",
-          [
-            "-c",
-            rule.guard!.check,
-            "steering-check",
-            typeof raw === "string" ? raw : "",
-          ],
-          { cwd: ctx.cwd ?? cwd, timeout: 15_000 } as any,
-        );
-        if (r.code === 0) continue;
-        const why =
-          (r.stdout || r.stderr || "").trim() || `check exited ${r.code}`;
-        const enforced = lv === "advise" || lv === "rewrite";
-        verdictLog.push(
-          `${enforced ? "violation" : "observed"} ${rule.name}: ${why.slice(0, 120)}`,
-        );
-        log(ctx, "pi.steering.violation", `${rule.name}: check failed`, {
-          "pi.steering.rule": rule.name,
-          "pi.steering.tool": event.toolName,
-          "pi.steering.enforced": enforced,
-          "pi.steering.check": true,
-        });
-        if (!enforced) continue;
-        return {
-          block: true,
-          reason: `steering/${rule.name} — ${why} ${rule.body}`,
-        };
-      }
       const input = (event.input as Record<string, unknown> | undefined)?.[
         rule.guard!.field
       ];
@@ -292,26 +239,24 @@ export default function (pi: ExtensionAPI) {
         continue;
       }
 
-      // one strike per call, even when several segments violate
-      strikes++;
-      const sub = isSubagent(ctx);
-      const act = guardAction(rule, v, strikes, lv, sub);
-      const enforced = act.enforced;
+      // one violation per call, even when several segments match
+      violations++;
+      const reason = rejection(rule, v, lv);
+      const enforced = reason !== undefined;
       verdictLog.push(
-        `${enforced ? "violation" : "observed"} ${rule.name}: ${v.match} (strike ${strikes})`,
+        `${enforced ? "violation" : "observed"} ${rule.name}: ${v.match}`,
       );
       log(ctx, "pi.steering.violation", `${rule.name}: ${v.match}`, {
         "pi.steering.rule": rule.name,
         "pi.steering.tool": event.toolName,
         "pi.steering.segment": (v.segment ?? "").slice(0, 200),
         "pi.steering.pattern": v.pattern ?? "",
-        "pi.steering.strike": strikes,
+        "pi.steering.violations": violations,
         "pi.steering.enforced": enforced,
-        "pi.steering.subagent": sub,
       });
       if (!enforced) continue; // observe: count + log, never reject
 
-      return { block: true, reason: act.reason };
+      return { block: true, reason };
     }
   });
 
@@ -341,9 +286,7 @@ export default function (pi: ExtensionAPI) {
           `${r.applies ? "✓" : "·"} ${r.name} [${r.kind}/${r.level}/${r.source}] ${r.matched.length ? r.matched.join(",") : r.applies ? "always" : "no tool match"}${state}`,
         );
       }
-      lines.push(
-        `strikes: ${strikes}/${res.guards[0]?.rule.guard?.strikes ?? 3}`,
-      );
+      lines.push(`violations: ${violations}`);
       for (const v of verdictLog.slice(-5)) lines.push(`  ${v}`);
       for (const o of res.observed)
         lines.push(`~ observed ${o.name}: ${o.reason}`);
