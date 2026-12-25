@@ -131,5 +131,10 @@ enabled = true
 [plugins."computer-use@openai-bundled"]
 enabled = true
 
+{{#if is_omarchy}}
+[plugins."plan@openai-bundled"]
+enabled = true
+
+{{/if}}
 [shell_environment_policy.set]
 NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "14e425736668bf21b5b39f2cc022ee8684728617fb5c49f35533c2e349f47193,6d25aa7656feac858f3a3bdaea5bcbab0dbfd426c9de8e6931ce90c399ee8e4f"

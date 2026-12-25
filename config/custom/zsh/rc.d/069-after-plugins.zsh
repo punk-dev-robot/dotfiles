@@ -12,3 +12,4 @@ starship_zle-keymap-select() {
   _starship_kmap=$KEYMAP
 }
 zle -N zle-keymap-select starship_zle-keymap-select
+

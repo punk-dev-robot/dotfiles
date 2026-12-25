@@ -9,7 +9,16 @@
             "type": "command"
           }
         ]
-      }
+      }{{#if codex_context_node}},
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"{{codex_context_node}}/bin/node\" \"{{codex_context_node}}/lib/node_modules/context-mode/hook.mjs\" --agent codex",
+            "timeout": 5
+          }
+        ]
+      }{{/if}}
     ],
     "Stop": [
       {
@@ -21,6 +30,41 @@
           }
         ]
       }
-    ]
+    ]{{#if codex_context_node}},
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"{{codex_context_node}}/bin/node\" \"{{codex_context_node}}/lib/node_modules/context-mode/hook.mjs\" --agent codex",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"{{codex_context_node}}/bin/node\" \"{{codex_context_node}}/lib/node_modules/context-mode/hook.mjs\" --agent codex",
+            "timeout": 5
+          }
+        ],
+        "matcher": "^(Bash|apply_patch|mcp__context_mode__ctx_.*)$"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"{{codex_context_node}}/bin/node\" \"{{codex_context_node}}/lib/node_modules/context-mode/hook.mjs\" --agent codex",
+            "timeout": 5
+          }
+        ],
+        "matcher": "^(Bash|apply_patch|mcp__context_mode__ctx_.*)$"
+      }
+    ]{{/if}}
   }
 }

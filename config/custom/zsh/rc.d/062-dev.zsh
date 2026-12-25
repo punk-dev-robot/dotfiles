@@ -64,8 +64,13 @@ export PATH="/Users/kuba.gaj/.cupcake/bin:$PATH"
 # Not `znap eval`: `mise activate` output embeds a snapshot of the current $PATH and
 # __MISE_ORIG_PATH, so caching it replays a stale PATH (it also wiped the later
 # cargo/go/cupcake entries once moved here).
-eval "$(mise activate zsh)"
+znap eval "$(mise activate zsh)"
 
 
 # repowise: never write editor-wiring files (.mcp.json, .claude/, .vscode/) — pi MCP config owns integration
 export REPOWISE_SKIP_EDITOR_SETUP=1
+
+znap eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
+
+# unalias git commit for gascity
+unalias gc

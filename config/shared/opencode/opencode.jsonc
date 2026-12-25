@@ -59,11 +59,22 @@
       "type": "local",
       "command": ["/Users/kuba.gaj/.raindrop/bin/raindrop", "workshop", "mcp"],
     },
+    "context-mode": {
+      "type": "local",
+      "command": [
+        "/home/kuba/.local/share/mise/installs/node/26.15.1/bin/node",
+        "/home/kuba/.local/share/mise/installs/node/26.15.1/lib/node_modules/context-mode/server.mjs",
+        "--agent",
+        "opencode"
+      ],
+      "enabled": true
+    },
   },
   "plugin": [
     "context-mode",
     "@plannotator/opencode@latest",
     "./plugins/cmux-session.js",
+    "/home/kuba/.local/share/mise/installs/node/26.15.1/lib/node_modules/context-mode"
   ],
   "skills": {
     "paths": ["/Users/kuba.gaj/.config/opencode/skills"],
