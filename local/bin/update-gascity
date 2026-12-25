@@ -1,0 +1,101 @@
+#!/bin/bash
+# update-gascity - move this machine to the newest gascity "edge" build.
+#
+# "edge" is a prebuilt download that gascity republishes from its main branch
+# on every merge (github.com/gastownhall/gascity, release tag "edge"). It is
+# not a git checkout and has no self-update, so updating means: download,
+# verify, stop every city, back up, swap the binaries in ~/.local/bin, start.
+#
+#   update-gascity --check   say whether a newer build exists; change nothing
+#   update-gascity           update (exits 2 while rig agents are working)
+#   update-gascity --force   update even while rig agents are working
+#
+# Rollback: ~/dev/kolhoz/docs/operations.md.
+
+set -euo pipefail
+
+MODE="${1:-}"
+BIN="$HOME/.local/bin"
+WORK="$HOME/dev/scratch/gc-edge"
+URL="https://github.com/gastownhall/gascity/releases/download/edge"
+ASSET="gascity_edge_linux_amd64.tar.gz"
+SUMS="gascity_edge_checksums.txt"
+TOOLS=(gc gc-osc7501 gc-write-mint)
+export PATH="$BIN:/home/linuxbrew/.linuxbrew/bin:$PATH"
+
+old="$(gc version --json | jq -r .commit)"
+
+dl="$WORK/download"
+rm -rf "$dl" && mkdir -p "$dl"
+curl -fsSL -o "$dl/$ASSET" "$URL/$ASSET"
+curl -fsSL -o "$dl/$SUMS" "$URL/$SUMS"
+(cd "$dl" && grep " $ASSET\$" "$SUMS" | sha256sum --check --quiet -)
+tar -xzf "$dl/$ASSET" -C "$dl" "${TOOLS[@]}"
+new="$("$dl/gc" version --json | jq -r .commit)"
+
+if [ "$new" = "$old" ]; then
+    echo "Already on the newest edge build (${old:0:8})."
+    exit 0
+fi
+echo "Installed: ${old:0:8}   newest: ${new:0:8}"
+echo "Changes:   https://github.com/gastownhall/gascity/compare/${old:0:8}...${new:0:8}"
+[ "$MODE" = "--check" ] && exit 0
+
+mapfile -t cities < <(gc cities --json | jq -r '.cities[].path')
+
+# Rig agents mid-task would be stopped. Their work is in beads, but make the
+# person choose that.
+busy=""
+for city in "${cities[@]}"; do
+    busy+="$(gc session list --city "$city" --json | jq -r '.sessions[]? | select(.state == "active" and (.template | contains("/gc."))) | .template')"
+done
+if [ -n "$busy" ] && [ "$MODE" != "--force" ]; then
+    echo "Rig agents are working; wait for them or pass --force:" >&2
+    echo "$busy" >&2
+    exit 2
+fi
+
+# Every folder with a beads database: each city and each of its rigs.
+scopes=("${cities[@]}")
+for city in "${cities[@]}"; do
+    while IFS= read -r rig; do
+        [ -n "$rig" ] && scopes+=("$rig")
+    done < <(gc rig list --city "$city" --json | jq -r '.rigs[] | select(.hq != true) | .path')
+done
+
+echo "Stopping ${#cities[@]} city(ies) and the supervisor..."
+for city in "${cities[@]}"; do gc stop "$city"; done
+systemctl --user stop gascity-supervisor
+
+restart() {
+    systemctl --user start gascity-supervisor
+    for city in "${cities[@]}"; do gc start "$city"; done
+}
+
+# A copy of the Dolt data is only consistent once its server has exited.
+for scope in "${scopes[@]}"; do
+    for _ in $(seq 60); do
+        pgrep -f "dolt sql-server --config $scope/.beads/dolt/" >/dev/null || break
+        sleep 1
+    done
+    if pgrep -f "dolt sql-server --config $scope/.beads/dolt/" >/dev/null; then
+        echo "Dolt for $scope is still running after 60s; gascity was not updated." >&2
+        restart
+        exit 1
+    fi
+done
+
+backup="$WORK/backup-${old:0:8}"
+mkdir -p "$backup"
+for scope in "${scopes[@]}"; do
+    files=(.beads)
+    [ -f "$scope/.gc/site.toml" ] && files+=(.gc/site.toml)
+    tar -czf "$backup/$(basename "$scope").tgz" -C "$scope" "${files[@]}"
+done
+for tool in "${TOOLS[@]}"; do cp -p "$BIN/$tool" "$backup/"; done
+echo "Backup: $backup ($(du -sh "$backup" | cut -f1))"
+
+for tool in "${TOOLS[@]}"; do install -m 755 "$dl/$tool" "$BIN/$tool"; done
+
+restart
+echo "Now on: $(gc version --long)"

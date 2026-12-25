@@ -62,3 +62,5 @@
 	insteadOf = git@github.com:swapcommerce/
 [includeIf "gitdir:~/dev/swapc/"]
 	path = ~/dotfiles/config/custom/git/gitconfig-swap
+[beads]
+	role = maintainer

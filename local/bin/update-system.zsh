@@ -19,9 +19,9 @@ is_mac=false
 
 # Counters
 if $is_mac; then
-    total_steps=11
+    total_steps=12
 else
-    total_steps=9
+    total_steps=10
 fi
 current_step=0
 failed_steps=0
@@ -205,6 +205,22 @@ if command -v pi >/dev/null 2>&1; then
         || print_error "Failed to update pi extensions"
 else
     print_info "pi not installed, skipping"
+fi
+print_separator
+
+# gascity (shared). Only the self-installed edge build in ~/.local/bin; a brew-owned gc is
+# updated by brew. update-gascity stops and restarts every city, so it exits 2 instead while
+# rig agents are working.
+print_section "Updating gascity"
+if [[ ! -x "$HOME/.local/bin/gc" ]]; then
+    print_info "gascity edge build not installed, skipping"
+else
+    update-gascity
+    case $? in
+        0) print_success "gascity up to date" ;;
+        2) print_info "gascity: rig agents are working, skipped (later: update-gascity)" ;;
+        *) print_error "Failed to update gascity" ;;
+    esac
 fi
 print_separator
 
