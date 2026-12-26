@@ -48,6 +48,18 @@ path=(
     $path
 )
 
+# Linuxbrew on PATH for non-interactive shells too. The only other place is the interactive
+# `brew shellenv` in rc.d/062-dev.zsh, so processes that never start an interactive zsh (systemd
+# user services like Gas City supervisor and beads-ui, cron, ssh commands) otherwise can't find
+# bd and other brew tools. Appended (not prepended) so system tools and mise shims still win.
+# typeset -U: nested shells inherit PATH that already has these, and 062-dev.zsh runs
+# `brew shellenv` again later; without it each pass would add duplicates.
+typeset -U path
+path+=(
+    /home/linuxbrew/.linuxbrew/bin
+    /home/linuxbrew/.linuxbrew/sbin
+)
+
 # trash-cli is keg-only on macOS (conflicts with macos-trash/osx-trash formulas)
 [[ "$OSTYPE" == darwin* ]] && path+=( /opt/homebrew/opt/trash-cli/bin )
 

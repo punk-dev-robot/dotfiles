@@ -168,6 +168,9 @@ depends = ["base"]
 # KUB-79: agentgateway as a systemd user unit. config.yaml is a template (work routes are mac-only).
 "config/custom/agentgateway/config.yaml" = { target = "~/.config/agentgateway/config.yaml", type = "template" }
 "config/omarchy/systemd/agentgateway.service" = "~/.config/systemd/user/agentgateway.service"
+# Homebrew PATH for systemd user services (they never run the interactive `brew shellenv`; lost bd twice, 25+26 Dec).
+# Single-file map: ~/.config/environment.d also holds omarchy's own omarchy-firefox-wayland.conf.
+"config/omarchy/environment.d/10-homebrew-path.conf" = "~/.config/environment.d/10-homebrew-path.conf"
 # mise tools (node, AI CLIs, hadolint/opa/checkov); `omarchy-update` runs `mise up`
 "config/omarchy/mise/config.toml" = "~/.config/mise/config.toml"
 # KUB-122: own maintenance timers (omarchy has none besides snapper-cleanup); post_deploy enables them.
