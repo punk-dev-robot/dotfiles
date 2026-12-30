@@ -1,5 +1,8 @@
 ---
 kind: briefing
+when:
+  tools: [read, bash]
+  tools_all: true
 ---
 ## Tool economy
 
