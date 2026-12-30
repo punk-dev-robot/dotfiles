@@ -235,6 +235,7 @@ else
         done
     }
     snapshot_skills "$skills_tmp/old"
+    command cp -L "$HOME/.tessl/tessl.json" "$skills_tmp/tessl.json"
     print_info "Space ticks, a = all, Enter. A security warning asks once more. Esc takes nothing."
     # tessl exits 0 when it cannot read a source; only stderr says so, so keep a copy of it.
     (
@@ -247,7 +248,13 @@ else
     (cd "$skills_tmp" && command diff -ruN old new)
     case $? in
         0) print_info "No skill text changed" ;;
-        1) print_info "Skill texts changed (above). To go back: restore tessl.json in dotfiles, then tessl install --global --yes" ;;
+        1) if read -q "?Keep these skill changes? [y/N] "; then
+               echo
+           else
+               echo
+               cat "$skills_tmp/tessl.json" >| "$HOME/.tessl/tessl.json" && (cd "$HOME" && tessl install --global --yes) \
+                   || print_error "Could not go back, restore tessl.json in dotfiles, then tessl install --global --yes"
+           fi ;;
         *) print_error "Could not compare skill texts" ;;
     esac
     if [[ $tessl_status -ne 0 ]]; then
