@@ -57,6 +57,21 @@
           "pre-modification-check"
         ]
       }
+    },
+    "backnotprop/pstack": {
+      "version": "dc8edf6e5e0dcff3bfd5ab6e4390916df0ad0c44",
+      "source": "https://github.com/backnotprop/pstack",
+      "include": {
+        "skills": [
+          "unslop",
+          "technical-writing",
+          "how",
+          "why",
+          "bro",
+          "create-verification-skill",
+          "maintain-verification-skill"
+        ]
+      }
     }
   }
 }
