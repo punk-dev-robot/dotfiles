@@ -126,7 +126,7 @@ routes:
                   - "https://mcp.slack.com/mcp"
                   - "3118"
                   - "--static-oauth-client-info"
-                  - '{"client_id":"2966739332885.11949201186418","client_secret":"$SLACK_MCP_CLIENT_SECRET"}'
+                  - "@{{home_dir}}/.config/agentgateway/slack-client.json"
                   - "--static-oauth-client-metadata"
                   - '{"scope":"canvases:read canvases:write channels:history channels:read chat:write groups:history search:read.private search:read.public users:read","token_endpoint_auth_method":"client_secret_post"}'
                   - "--authorize-param"
