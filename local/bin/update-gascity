@@ -1,101 +1,205 @@
 #!/bin/bash
-# update-gascity - move this machine to the newest gascity "edge" build.
+# update-gascity - install the gascity release you name. Nothing else moves gc.
 #
-# "edge" is a prebuilt download that gascity republishes from its main branch
-# on every merge (github.com/gastownhall/gascity, release tag "edge"). It is
-# not a git checkout and has no self-update, so updating means: download,
-# verify, stop every city, back up, swap the binaries in ~/.local/bin, start.
+# Releases: https://github.com/gastownhall/gascity/releases. This changes the
+# program only: it downloads that version's archive, verifies it and swaps the
+# binaries in ~/.local/bin. It does not stop, start or back up anything else, and
+# refuses while a city or the supervisor is running. Linux amd64 only.
 #
-#   update-gascity --check   say whether a newer build exists; change nothing
-#   update-gascity           update (exits 2 while rig agents are working)
-#   update-gascity --force   update even while rig agents are working
+#   update-gascity 1.6.0           install 1.6.0
+#   update-gascity --back <dir>    put back the binaries saved in <dir> by an earlier run
 #
-# Rollback: ~/dev/kolhoz/docs/operations.md, "Roll back".
+# Without a version it changes nothing. Exit 2: gascity is running, or that
+# cannot be told.
+# Restoring data too: ~/dev/kolhoz/docs/operations.md, "Roll back".
 
 set -euo pipefail
 
-MODE="${1:-}"
 BIN="$HOME/.local/bin"
-WORK="$HOME/dev/scratch/gc-edge"
-URL="https://github.com/gastownhall/gascity/releases/download/edge"
-ASSET="gascity_edge_linux_amd64.tar.gz"
-SUMS="gascity_edge_checksums.txt"
+WORK="$HOME/dev/scratch/gascity"
 TOOLS=(gc gc-osc7501 gc-write-mint)
-export PATH="$BIN:/home/linuxbrew/.linuxbrew/bin:$PATH"
+UNIT=gascity-supervisor
+# Holds the backup dir of a swap that has not finished. A later run keeps that
+# one as "previous", not whatever mix of two versions is installed.
+UNFINISHED="$WORK/unfinished-swap"
 
-old="$(gc version --json | jq -r .commit)"
-
-dl="$WORK/download"
-rm -rf "$dl" && mkdir -p "$dl"
-curl -fsSL -o "$dl/$ASSET" "$URL/$ASSET"
-curl -fsSL -o "$dl/$SUMS" "$URL/$SUMS"
-(cd "$dl" && grep " $ASSET\$" "$SUMS" | sha256sum --check --quiet -)
-tar -xzf "$dl/$ASSET" -C "$dl" "${TOOLS[@]}"
-new="$("$dl/gc" version --json | jq -r .commit)"
-
-if [ "$new" = "$old" ]; then
-    echo "Already on the newest edge build (${old:0:8})."
-    exit 0
-fi
-echo "Installed: ${old:0:8}   newest: ${new:0:8}"
-echo "Changes:   https://github.com/gastownhall/gascity/compare/${old:0:8}...${new:0:8}"
-[ "$MODE" = "--check" ] && exit 0
-
-mapfile -t cities < <(gc cities --json | jq -r '.cities[].path')
-
-# Rig agents mid-task would be stopped. Their work is in beads, but make the
-# person choose that.
-busy=""
-for city in "${cities[@]}"; do
-    busy+="$(gc session list --city "$city" --json | jq -r '.sessions[]? | select(.state == "active" and (.template | contains("/gc."))) | .template')"
-done
-if [ -n "$busy" ] && [ "$MODE" != "--force" ]; then
-    echo "Rig agents are working; wait for them or pass --force:" >&2
-    echo "$busy" >&2
-    exit 2
-fi
-
-# Every folder with a beads database: each city and each of its rigs.
-scopes=("${cities[@]}")
-for city in "${cities[@]}"; do
-    while IFS= read -r rig; do
-        [ -n "$rig" ] && scopes+=("$rig")
-    done < <(gc rig list --city "$city" --json | jq -r '.rigs[] | select(.hq != true) | .path')
-done
-
-echo "Stopping ${#cities[@]} city(ies) and the supervisor..."
-for city in "${cities[@]}"; do gc stop "$city"; done
-systemctl --user stop gascity-supervisor
-
-restart() {
-    systemctl --user start gascity-supervisor
-    for city in "${cities[@]}"; do gc start "$city"; done
+usage() {
+    echo "Usage: update-gascity <version>           e.g. update-gascity 1.6.0" >&2
+    echo "       update-gascity --back <backup-dir>" >&2
+    echo "Nothing changed. Releases: https://github.com/gastownhall/gascity/releases" >&2
+    exit 1
 }
 
-# A copy of the Dolt data is only consistent once its server has exited.
-for scope in "${scopes[@]}"; do
-    for _ in $(seq 60); do
-        pgrep -f "dolt sql-server --config $scope/.beads/dolt/" >/dev/null || break
-        sleep 1
+die() {
+    echo "$*" >&2
+    exit 1
+}
+
+version="" back=""
+if [[ $# -eq 2 && "$1" == --back && -d "$2" ]]; then
+    back="$(cd "$2" && pwd)"
+elif [[ $# -eq 1 && "$1" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+    version="${BASH_REMATCH[1]}"
+else
+    usage
+fi
+
+print_start() {
+    echo "  systemctl --user start $UNIT"
+    printf '  gc start %s\n' "$@"
+}
+
+# Refuses, before anything changes, unless the supervisor unit is down and no gc
+# process is left. Never relies on gc itself, which may be what is broken.
+require_stopped() {
+    local state pids rc=0 why="" paths city cities
+    state="$(systemctl --user is-active "$UNIT" 2>/dev/null)" || true
+    pids="$(pgrep -u "$(id -u)" -x gc)" || rc=$?
+    case "$rc" in
+        0) why="gc is running (PIDs: ${pids//$'\n'/ }): a city, the supervisor or a gc command." ;;
+        1) ;;
+        *) why="Cannot tell whether gc is running (pgrep exit $rc)." ;;
+    esac
+    case "$state" in
+        inactive | failed) ;;
+        "") why="Cannot tell whether $UNIT is running (systemctl --user gave no answer). $why" ;;
+        *) why="$UNIT is $state. $why" ;;
+    esac
+    [ -n "$why" ] || return 0
+
+    # Only for the commands printed below; a gc that cannot answer is fine.
+    paths="$(timeout 10 "$BIN/gc" cities --json 2>/dev/null | jq -r '.cities[].path' 2>/dev/null)" || paths=""
+    mapfile -t cities <<<"${paths:-<city-path>}"
+    {
+        echo "$why"
+        echo "Nothing changed. Stop gascity, then run this again from a terminal outside the city."
+        echo "To stop (write the city paths down first: gc stop unregisters them):"
+        for city in "${cities[@]}"; do echo "  gc stop $city"; done
+        echo "  systemctl --user stop $UNIT"
+        echo "To start afterwards:"
+        print_start "${cities[@]}"
+    } >&2
+    exit 2
+}
+
+tmp="" stage="" keep="" swapping=""
+
+# Puts stage/prev back. Renames only, so it also works on a full disk.
+restore() {
+    local tool failed=0
+    for tool in "${TOOLS[@]}"; do
+        if [ -e "$stage/prev/$tool" ]; then
+            mv -f "$stage/prev/$tool" "$BIN/$tool" || failed=1
+        else
+            rm -f "$BIN/$tool" || failed=1
+        fi
     done
-    if pgrep -f "dolt sql-server --config $scope/.beads/dolt/" >/dev/null; then
-        echo "Dolt for $scope is still running after 60s; gascity was not updated." >&2
-        restart
-        exit 1
+    return "$failed"
+}
+
+cleanup() {
+    local status=$?
+    trap '' INT TERM HUP PIPE
+    set +e
+    if [ -n "$swapping" ]; then
+        if restore; then
+            rm -f "$UNFINISHED"
+            echo "The swap did not finish; the previous binaries are back." >&2
+        else
+            echo "The swap did not finish and putting the previous binaries back failed." >&2
+            echo "Run: update-gascity --back $keep" >&2
+        fi
+    fi
+    rm -rf ${tmp:+"$tmp"} ${stage:+"$stage"}
+    exit "$status"
+}
+
+require_stopped
+
+mkdir -p "$WORK" "$BIN"
+exec 9>"$WORK/lock"
+flock -n 9 || die "Another update-gascity is running; nothing changed."
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP PIPE
+# Left behind only by a run that was killed; the lock says none is alive.
+rm -rf "$WORK"/tmp.* "$BIN"/.update-gascity.*
+tmp="$(mktemp -d "$WORK/tmp.XXXXXX")"
+
+if [ -n "$version" ]; then
+    url="https://github.com/gastownhall/gascity/releases/download/v$version"
+    asset="gascity_${version}_linux_amd64.tar.gz"
+    sums="gascity_${version}_checksums.txt"
+    src="$tmp"
+    curl -fsSL -o "$src/$asset" "$url/$asset" ||
+        die "Could not download gascity v$version; nothing changed."
+    curl -fsSL -o "$src/$sums" "$url/$sums" ||
+        die "Could not fetch the checksum file of v$version, so it cannot be verified; nothing changed."
+    (cd "$src" && awk -v f="$asset" '$2 == f' "$sums" | sha256sum --check --quiet --strict -) ||
+        die "$asset does not match its checksum, or has none listed; nothing changed."
+    tar -xzf "$src/$asset" -C "$src" "${TOOLS[@]}" ||
+        die "Could not unpack ${TOOLS[*]} from $asset; nothing changed."
+    what="v$version"
+else
+    src="$back"
+    what="the binaries in $back"
+fi
+
+for tool in "${TOOLS[@]}"; do
+    [ -f "$src/$tool" ] && [ -x "$src/$tool" ] || die "$src/$tool is missing; nothing changed."
+done
+
+same=1
+for tool in "${TOOLS[@]}"; do
+    cmp -s "$src/$tool" "$BIN/$tool" && [ -x "$BIN/$tool" ] || same=""
+done
+# After an unfinished swap, go through it again so the result gets checked.
+if [ -n "$same" ] && [ ! -f "$UNFINISHED" ]; then
+    echo "Already installed: $what. Nothing changed."
+    exit 0
+fi
+
+# The download takes a while; a city may have been started meanwhile.
+require_stopped
+
+if [ -f "$UNFINISHED" ] && [ -d "$(<"$UNFINISHED")" ]; then
+    keep="$(<"$UNFINISHED")"
+    echo "An earlier swap did not finish. Keeping the binaries from before it: $keep"
+else
+    mkdir "$tmp/keep"
+    for tool in "${TOOLS[@]}"; do
+        if [ -e "$BIN/$tool" ]; then cp -p "$BIN/$tool" "$tmp/keep/"; fi
+    done
+    keep="$(mktemp -d "$WORK/backup-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
+    # Same filesystem, over an empty directory: the backup appears complete or not at all.
+    mv -T "$tmp/keep" "$keep"
+fi
+
+# Both sets are written next to the targets first, so that all that is left is
+# renaming on one filesystem.
+stage="$(mktemp -d "$BIN/.update-gascity.XXXXXX")"
+mkdir "$stage/new" "$stage/prev"
+go_back="To go back: update-gascity --back $keep"
+for tool in "${TOOLS[@]}"; do
+    install -m 755 "$src/$tool" "$stage/new/$tool" || die "No room for the new $tool; nothing changed."
+    if [ -e "$keep/$tool" ]; then
+        cp -p "$keep/$tool" "$stage/prev/$tool" || die "No room to keep $tool; nothing changed."
+    else
+        go_back="Not all tools were installed before; what there was is in $keep"
     fi
 done
+printf '%s\n' "$keep" >"$tmp/unfinished"
+mv -f "$tmp/unfinished" "$UNFINISHED"
+# Printed before the swap, so it is on screen whatever happens next.
+echo "$go_back"
 
-backup="$WORK/backup-${old:0:8}"
-mkdir -p "$backup"
-for scope in "${scopes[@]}"; do
-    files=(.beads)
-    [ -f "$scope/.gc/site.toml" ] && files+=(.gc/site.toml)
-    tar -czf "$backup/$(basename "$scope").tgz" -C "$scope" "${files[@]}"
-done
-for tool in "${TOOLS[@]}"; do cp -p "$BIN/$tool" "$backup/"; done
-echo "Backup: $backup ($(du -sh "$backup" | cut -f1))"
+swapping=1
+for tool in "${TOOLS[@]}"; do mv -f "$stage/new/$tool" "$BIN/$tool"; done
+installed="$(timeout 60 "$BIN/gc" version --long)" ||
+    die "The installed gc does not run."
+swapping=""
+rm -f "$UNFINISHED"
 
-for tool in "${TOOLS[@]}"; do install -m 755 "$dl/$tool" "$BIN/$tool"; done
-
-restart
-echo "Now on: $(gc version --long)"
+echo "Now installed: $installed"
+echo "$go_back"
+echo "Nothing was started. To start (with the city paths you wrote down):"
+print_start "<city-path>"
