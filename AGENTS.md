@@ -30,6 +30,8 @@ laptop — deployed by dotter. Vocabulary: `CONTEXT.md`. Decisions: `docs/adr/`.
 
 - After `tessl update`, run `tessl-cock-prefix` (`local/bin/`) — re-applies the `cock-` prefix that updates revert.
 - Global manifest: `config/custom/tessl/tessl.json` → `~/.tessl/tessl.json`.
+- `upd` runs `tessl update --global` (it asks what to take), then shows the text diff; it does not run `tessl-cock-prefix`. Never add `--yes`: the security check then blocks every update and tessl still exits 0.
+- To go back: answer n at `Keep these skill changes? [y/N]`.
 
 **When editing agent definitions for `delegate_agent`**
 
