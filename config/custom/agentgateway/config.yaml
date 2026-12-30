@@ -70,7 +70,7 @@ routes:
             - name: logfire-swap
               stdio:
                 cmd: env
-                args: ["MCP_REMOTE_CONFIG_DIR={{home_dir}}/.mcp-auth-swap", "npx", "-y", "mcp-remote@0.8.3", "https://logfire-eu.pydantic.dev/mcp"]
+                args: ["MCP_REMOTE_CONFIG_DIR={{home_dir}}/.mcp-auth-swap", "npx", "-y", "mcp-remote@0.8.3", "https://logfire-eu.pydantic.dev/mcp", "24600"]
   # logfire: OAuth via mcp-remote, no secret → all hosts (KUB-149 P2). Same
   # logfire-eu tenant that pi-otel exports to.
   - name: logfire
