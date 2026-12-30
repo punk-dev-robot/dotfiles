@@ -19,9 +19,9 @@ is_mac=false
 
 # Counters
 if $is_mac; then
-    total_steps=11
+    total_steps=12
 else
-    total_steps=9
+    total_steps=10
 fi
 current_step=0
 failed_steps=0
@@ -215,6 +215,50 @@ if [[ $? -eq 0 ]]; then
     print_success "Znap packages updated"
 else
     print_error "Failed to update znap packages"
+fi
+print_separator
+
+# tessl agent skills (shared). No --yes: with it a security check blocks every update and tessl
+# still exits 0. Without it tessl asks what to take; the diff then shows what changed in the texts.
+print_section "Updating agent skills (tessl)"
+if ! command -v tessl >/dev/null 2>&1; then
+    print_info "tessl not installed, skipping"
+elif [[ ! -t 0 || ! -t 1 ]]; then
+    print_info "no terminal to ask in, skipping tessl update"
+else
+    skills_tmp=$(mktemp -d)
+    snapshot_skills() {
+        local skill
+        command mkdir "$1"
+        for skill in "$HOME"/.agents/skills/tessl__*(N); do
+            command cp -RL "$skill" "$1/"
+        done
+    }
+    snapshot_skills "$skills_tmp/old"
+    print_info "Space ticks, a = all, Enter. A security warning asks once more. Esc takes nothing."
+    # tessl exits 0 when it cannot read a source; only stderr says so, so keep a copy of it.
+    (
+        unsetopt multios # or zsh would send stdout into the pipe too, and tessl needs the terminal
+        cd "$HOME" && tessl update --global 2>&1 >&3 | command tee "$skills_tmp/err" >&2
+        exit $pipestatus[1]
+    ) 3>&1
+    tessl_status=$?
+    snapshot_skills "$skills_tmp/new"
+    (cd "$skills_tmp" && command diff -ruN old new)
+    case $? in
+        0) print_info "No skill text changed" ;;
+        1) print_info "Skill texts changed (above). To go back: restore tessl.json in dotfiles, then tessl install --global --yes" ;;
+        *) print_error "Could not compare skill texts" ;;
+    esac
+    if [[ $tessl_status -ne 0 ]]; then
+        print_error "tessl update failed"
+    elif command grep -q "Could not read" "$skills_tmp/err"; then
+        print_error "tessl could not read some skill sources, those were not checked"
+    else
+        print_success "tessl update finished"
+    fi
+    \rm -rf "$skills_tmp"
+    unfunction snapshot_skills
 fi
 print_separator
 
