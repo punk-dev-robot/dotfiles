@@ -1,45 +1,91 @@
 #!/bin/bash
-# update-gascity - move this machine to the newest gascity "edge" build.
+# update-gascity - install the gascity release you name. Nothing else moves gc.
 #
-# "edge" is a prebuilt download that gascity republishes from its main branch
-# on every merge (github.com/gastownhall/gascity, release tag "edge"). It is
-# not a git checkout and has no self-update, so updating means: download,
-# verify, stop every city, back up, swap the binaries in ~/.local/bin, start.
+# Releases: https://github.com/gastownhall/gascity/releases. This downloads that
+# version's archive, verifies it, stops every city, backs up, swaps the binaries
+# in ~/.local/bin and starts again. Linux amd64 only.
 #
-#   update-gascity --check   say whether a newer build exists; change nothing
-#   update-gascity           update (exits 2 while rig agents are working)
-#   update-gascity --force   update even while rig agents are working
+#   update-gascity 1.6.0           install 1.6.0 (exits 2 while rig agents are working)
+#   update-gascity --back <dir>    put back the binaries saved in <dir> by an earlier run
+#   ... --force                    either of the above, even while rig agents are working
 #
-# Rollback: ~/dev/kolhoz/docs/operations.md, "Roll back".
+# Without a version it changes nothing.
+# Restoring data too: ~/dev/kolhoz/docs/operations.md, "Roll back".
 
 set -euo pipefail
 
-MODE="${1:-}"
 BIN="$HOME/.local/bin"
-WORK="$HOME/dev/scratch/gc-edge"
-URL="https://github.com/gastownhall/gascity/releases/download/edge"
-ASSET="gascity_edge_linux_amd64.tar.gz"
-SUMS="gascity_edge_checksums.txt"
+WORK="$HOME/dev/scratch/gascity"
 TOOLS=(gc gc-osc7501 gc-write-mint)
 export PATH="$BIN:/home/linuxbrew/.linuxbrew/bin:$PATH"
 
-old="$(gc version --json | jq -r .commit)"
+usage() {
+    echo "Usage: update-gascity <version> [--force]          e.g. update-gascity 1.6.0" >&2
+    echo "       update-gascity --back <backup-dir> [--force]" >&2
+    echo "Nothing changed. Releases: https://github.com/gastownhall/gascity/releases" >&2
+    exit 1
+}
 
-dl="$WORK/download"
-rm -rf "$dl" && mkdir -p "$dl"
-curl -fsSL -o "$dl/$ASSET" "$URL/$ASSET"
-curl -fsSL -o "$dl/$SUMS" "$URL/$SUMS"
-(cd "$dl" && grep " $ASSET\$" "$SUMS" | sha256sum --check --quiet -)
-tar -xzf "$dl/$ASSET" -C "$dl" "${TOOLS[@]}"
-new="$("$dl/gc" version --json | jq -r .commit)"
+version=""
+if [[ "${1:-}" == --back && -d "${2:-}" ]]; then
+    src="$(cd "$2" && pwd)"
+    shift 2
+    # Stop with the saved gc: the installed one may be what broke.
+    export PATH="$src:$PATH"
+elif [[ "${1:-}" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+    version="${BASH_REMATCH[1]}"
+    shift
+else
+    usage
+fi
+MODE="${1:-}"
+[[ $# -eq 0 || ($# -eq 1 && "$MODE" == --force) ]] || usage
 
-if [ "$new" = "$old" ]; then
-    echo "Already on the newest edge build (${old:0:8})."
+if [ ! -x "$BIN/gc" ]; then
+    echo "No gc at $BIN/gc to replace; nothing changed." >&2
+    exit 1
+fi
+
+if [ -n "$version" ]; then
+    url="https://github.com/gastownhall/gascity/releases/download/v$version"
+    asset="gascity_${version}_linux_amd64.tar.gz"
+    sums="gascity_${version}_checksums.txt"
+    src="$WORK/download"
+    rm -rf "$src" && mkdir -p "$src"
+    if ! curl -fsSL -o "$src/$asset" "$url/$asset"; then
+        echo "Could not download gascity v$version; nothing changed." >&2
+        exit 1
+    fi
+    code="$(curl -sSL -o "$src/$sums" -w '%{http_code}' "$url/$sums")"
+    case "$code" in
+        200) (cd "$src" && grep " $asset\$" "$sums" | sha256sum --check --quiet -) ;;
+        404) echo "Warning: v$version has no checksum file; the download is NOT verified." >&2 ;;
+        *)
+            echo "Could not fetch the checksum (HTTP $code); nothing changed." >&2
+            exit 1
+            ;;
+    esac
+    tar -xzf "$src/$asset" -C "$src" "${TOOLS[@]}"
+fi
+
+# Checked before anything stops: a missing file later would leave the cities down.
+for tool in "${TOOLS[@]}"; do
+    if [ ! -x "$src/$tool" ]; then
+        echo "$src/$tool is missing; nothing changed." >&2
+        exit 1
+    fi
+done
+
+if cmp -s "$src/gc" "$BIN/gc"; then
+    echo "Already installed: $("$BIN/gc" version --long)"
     exit 0
 fi
-echo "Installed: ${old:0:8}   newest: ${new:0:8}"
-echo "Changes:   https://github.com/gastownhall/gascity/compare/${old:0:8}...${new:0:8}"
-[ "$MODE" = "--check" ] && exit 0
+old="$("$BIN/gc" version --json | jq -r .commit)"
+old_version="$("$BIN/gc" version)"
+# Assigned, not inlined in the echo: a gc that cannot run here must abort before anything stops.
+new="$("$src/gc" version --long)"
+echo "Installed: $("$BIN/gc" version --long)"
+echo "New:       $new"
 
 mapfile -t cities < <(gc cities --json | jq -r '.cities[].path')
 
@@ -69,7 +115,8 @@ systemctl --user stop gascity-supervisor
 
 restart() {
     systemctl --user start gascity-supervisor
-    for city in "${cities[@]}"; do gc start "$city"; done
+    # Always from $BIN: gc may record the path it was started from.
+    for city in "${cities[@]}"; do "$BIN/gc" start "$city"; done
 }
 
 # A copy of the Dolt data is only consistent once its server has exited.
@@ -85,7 +132,7 @@ for scope in "${scopes[@]}"; do
     fi
 done
 
-backup="$WORK/backup-${old:0:8}"
+backup="$WORK/backup-$old_version-${old:0:8}"
 mkdir -p "$backup"
 for scope in "${scopes[@]}"; do
     files=(.beads)
@@ -94,8 +141,12 @@ for scope in "${scopes[@]}"; do
 done
 for tool in "${TOOLS[@]}"; do cp -p "$BIN/$tool" "$backup/"; done
 echo "Backup: $backup ($(du -sh "$backup" | cut -f1))"
+# Printed before the swap, so it is on screen even if the start below fails.
+go_back="update-gascity --back $backup"
+echo "To go back: $go_back"
 
-for tool in "${TOOLS[@]}"; do install -m 755 "$dl/$tool" "$BIN/$tool"; done
+for tool in "${TOOLS[@]}"; do install -m 755 "$src/$tool" "$BIN/$tool"; done
 
 restart
-echo "Now on: $(gc version --long)"
+echo "Now on: $("$BIN/gc" version --long)"
+echo "To go back: $go_back"
