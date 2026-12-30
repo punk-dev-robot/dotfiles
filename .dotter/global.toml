@@ -173,6 +173,8 @@ depends = ["base"]
 "config/omarchy/environment.d/10-homebrew-path.conf" = "~/.config/environment.d/10-homebrew-path.conf"
 # mise tools (node, AI CLIs, hadolint/opa/checkov); `omarchy-update` runs `mise up`
 "config/omarchy/mise/config.toml" = "~/.config/mise/config.toml"
+# Swallows omarchy-system-lock's `1password --lock`, which quit the app and SSH agent; 1Password's own settings lock it.
+"config/omarchy/bin/1password" = "~/.local/bin/1password"
 # KUB-122: own maintenance timers (omarchy has none besides snapper-cleanup); post_deploy enables them.
 "config/omarchy/systemd/easyeffects.service" = "~/.config/systemd/user/easyeffects.service" # bound to pipewire.service (audio correction)
 "config/omarchy/systemd/btrfs-space-monitor.service" = "~/.config/systemd/user/btrfs-space-monitor.service"
