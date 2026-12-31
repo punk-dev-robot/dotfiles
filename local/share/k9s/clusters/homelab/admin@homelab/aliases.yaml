@@ -1,0 +1,4 @@
+# Only in the homelab cluster, on top of ~/.config/k9s/aliases.yaml
+aliases:
+  argo: argoproj.io/v1alpha1/applications
+  vol: longhorn.io/v1beta2/volumes

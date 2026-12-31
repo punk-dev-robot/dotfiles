@@ -179,6 +179,8 @@ alias lg='lazygit'
   alias wtx='wt prune-gone'
 
 # kubernetes
+# k9s on the homelab cluster, never the default ~/.kube/config. Read-only; `k9lab --write` to change things.
+alias k9lab='KUBECONFIG=~/.config/homelab-k8s/kubeconfig k9s --context admin@homelab -A --readonly'
 # alias kdhm='kubectl describe HelmChart'
 # alias kdelhm='kubectl delete HelmChart'
 # alias kedhm='kubectl edit HelmChart'
