@@ -27,7 +27,9 @@ not in the Gas City agents yet (own changes), not in Claude Code or Codex.
   mask in its new text is refused. The rest of such a file can be edited.
 - A folder-wide search cannot be refused beforehand: it runs, and lines from env
   files are withheld, by the file name in the output or because they repeat a
-  `NAME=value` line of an env file below the searched folders.
+  `NAME=value` line of an env file below the searched folders. For that the guard
+  reads those env files (in memory only). In a tree of more than 5,000 folders it
+  says that it could not look at all of them.
 
 ## Your own Pi
 
@@ -86,6 +88,10 @@ GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
   process lists, container or cluster inspection.
 - Encoded or reversed secrets; AWS secret access keys and temporary (`ASIA…`)
   ids; a token glued to a `_` or `-` before it.
+- A search whose later steps rewrite the `=`, or a symlinked folder met on the
+  way (not named).
+- `grep '^PREFIX'` on `/proc/*/environ` also shows a secret variable that starts
+  with that prefix.
 - A search that prints only the values (`grep -o`, `cut -d= -f2`), or values of
   env files outside the searched folders without their file name; `git diff` or
   `git log -p` that shows a tracked env file without naming it; `diff -r`.

@@ -176,6 +176,8 @@ test("no output format of a real search gets an env password through", async () 
     "git grep -h DB_",
     "git grep DB_ HEAD",
     `grep -r DB_ ${dir}/app`,
+    "grep -r -h DB_ . | tr -d '\"'",
+    "grep -r -h DB_ . | cut -c1-36",
   ];
   try {
     sh("rg --version");
@@ -186,9 +188,10 @@ test("no output format of a real search gets an env password through", async () 
   for (const command of searches) {
     assert.equal(g.call("bash", { command }), undefined, `searching is allowed: ${command}`);
     const out = sh(command);
-    assert.ok(out.includes(password), `the search itself finds it: ${command}`);
+    const shown = password.slice(0, 8);
+    assert.ok(out.includes(shown), `the search itself finds it: ${command}`);
     const patch = g.result("bash", { command }, text(out), { structuredContent: { output: out } });
-    assert.ok(!JSON.stringify(patch).includes(password), `password gets through: ${command}`);
+    assert.ok(patch && !JSON.stringify(patch).includes(shown), `password gets through: ${command}`);
     assert.match(patch.content[0].text, /lines from env files withheld/, command);
     assert.ok(patch.structuredContent, "codemode keeps its structured output");
   }
@@ -198,10 +201,25 @@ test("no output format of a real search gets an env password through", async () 
   fs.rmSync(dir, { recursive: true });
 });
 
+test("a folder too large to check says so, and near env files are still found first", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-"));
+  const password = `pw-${tokens().aws}`;
+  for (let i = 0; i < 5100; i++) fs.mkdirSync(path.join(dir, `a/${i}`), { recursive: true });
+  fs.mkdirSync(path.join(dir, "z"));
+  fs.writeFileSync(path.join(dir, "z/.env"), `DB_PASSWORD=${password}\n`);
+  const g = await load();
+  g.ctx.cwd = dir;
+  const patch = g.result("bash", { command: "grep -rh DB_ ." }, text(`DB_PASSWORD=${password}\n`));
+  assert.ok(!JSON.stringify(patch).includes(password));
+  assert.match(patch.content.at(-1).text, /too many folders/);
+  fs.rmSync(dir, { recursive: true });
+});
+
 test("colour codes do not hide a token", () => {
   const token = tokens().github;
   for (const s of [`\x1b[32m${token}\x1b[0m`, `\x1b[01;31m\x1b[K${token.slice(0, 4)}\x1b[m\x1b[K${token.slice(4)}`])
     assert.match(mask(s), /^\[REDACTED:github:[0-9a-f]{8}\]$/);
+  for (const s of [`\x1b(B\x1b[m${token}`, `"\\u001b[32m${token}"`]) assert.ok(!mask(s).includes(token));
   assert.equal(mask("\x1b[32mok\x1b[0m"), "\x1b[32mok\x1b[0m", "coloured output without a token stays as it is");
 });
 

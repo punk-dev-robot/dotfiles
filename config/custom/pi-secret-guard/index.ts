@@ -133,7 +133,8 @@ function redactPem(input: string): string {
 
 // ─── end of the pi-otel copy ─────────────────────────────────────────────────
 
-const ANSI = /\x1b(?:\[[0-?]*[ -\/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))/g;
+// Terminal codes, also as JSON writes them.
+const ANSI = /\x1b(?:\[[0-?]*[ -\/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[()][A-Z0-9])|\\u001[bB]\[[0-9;]*[A-Za-z]/g;
 
 export function mask(input: string, found?: Set<string>): string {
   if (!input) return input;
@@ -194,13 +195,13 @@ const META = " \t\n;&|()<>";
 class Parser {
   i = 0;
   s: string;
-  cases = 0; // open `case` statements
   heredocs: { delim: string; strip: boolean; quoted: boolean; word: Word }[] = [];
   constructor(s: string) {
     this.s = s;
   }
 
-  list(closer?: ")"): List {
+  // `branch`: the commands of one `case` branch, ending at `;;` or `esac`.
+  list(closer?: ")", branch = false): List {
     const s = this.s;
     const list: List = [];
     let pipe: Cmd[] = [];
@@ -212,8 +213,6 @@ class Parser {
     };
     const endCmd = () => {
       endWord();
-      if (cmd.words[0]?.v === "case") this.cases++;
-      if (cmd.words.some((w) => w.v === "esac")) this.cases--;
       if (cmd.words.length || cmd.redirs.length || cmd.group) pipe.push(cmd);
       cmd = { words: [], redirs: [] };
     };
@@ -225,13 +224,27 @@ class Parser {
     while (this.i < s.length) {
       const c = s[this.i];
       const next = s[this.i + 1];
+      if (branch && !word && !cmd.words.length && !cmd.group && /^esac(?!\w)/.test(s.slice(this.i, this.i + 5))) break;
+      if (branch && c === ";" && (next === ";" || next === "&")) {
+        this.i += s[this.i + 2] === "&" ? 3 : 2;
+        break;
+      }
+      if (c === " " || c === "\t" || c === "\n") {
+        endWord();
+        const w = cmd.words;
+        if (!cmd.group && w[w.length - 1]?.v === "in" && w[w.length - 3]?.v === "case") {
+          cmd.group = this.caseBody();
+          continue;
+        }
+      }
+      const test = cmd.words.findIndex((w) => w.v === "[[");
       // Inside [[ ]] the operators and parentheses are part of the test.
-      if (cmd.words[0]?.v === "[[" && "()|<>&".includes(c) && !cmd.words.some((w) => w.v === "]]") && (word as Word | null)?.v !== "]]") {
+      if (test >= 0 && cmd.words.slice(0, test).every((w) => KEYWORDS.has(w.v)) && "()|<>&".includes(c) && !cmd.words.some((w) => w.v === "]]") && (word as Word | null)?.v !== "]]") {
         word ??= newWord();
         word.v += c;
         this.i++;
-      } else if (c === "(" && next === "(" && !word) {
-        this.arithmetic();
+      } else if (c === "(" && next === "(" && !word && this.arithmetic()) {
+        // nothing in it runs
       } else if (c === " " || c === "\t") {
         endWord();
         this.i++;
@@ -294,18 +307,9 @@ class Parser {
         }
       } else if (c === ")") {
         this.i++;
-        const header = (cmd.words[0]?.v ?? (word as Word | null)?.v) === "case";
-        const closed = [...cmd.words, word as Word | null].some((w) => w?.v === "esac");
-        if (header || this.cases - (closed ? 1 : 0) > 0) {
-          // The end of a `case` pattern: what stands before it is not a command.
-          if (header) this.cases++;
-          word = null;
-          cmd = { words: [], redirs: [] };
-          pipe = [];
-        } else if (closer) {
-          endPipe();
-          return list;
-        } else endPipe();
+        endPipe();
+        // Without an opener it closes nothing that we track.
+        if (closer) return list;
       } else {
         word ??= newWord();
         this.piece(word);
@@ -315,14 +319,44 @@ class Parser {
     return list;
   }
 
-  // Skips `((...))`, where `<<` shifts and starts no here-document.
-  arithmetic(): void {
+  // Skips `((...))`, where `<<` shifts and starts no here-document. Only when it
+  // ends in `))`: `((cmd) )` is two subshells.
+  arithmetic(): boolean {
     let depth = 0;
+    let j = this.i;
     do {
-      if (this.s[this.i] === "(") depth++;
-      else if (this.s[this.i] === ")") depth--;
+      if (this.s[j] === "(") depth++;
+      else if (this.s[j] === ")") depth--;
+      j++;
+    } while (depth && j < this.s.length);
+    if (depth || this.s[j - 2] !== ")") return false;
+    this.i = j;
+    return true;
+  }
+
+  // The branches after `case x in`, up to `esac`: patterns are not commands.
+  caseBody(): List {
+    const s = this.s;
+    const all: List = [];
+    for (;;) {
+      for (;;) {
+        if (/^(\s|\\\n)/.test(s.slice(this.i, this.i + 2))) this.i++;
+        else if (s[this.i] === "#") while (this.i < s.length && s[this.i] !== "\n") this.i++;
+        else break;
+      }
+      if (this.i >= s.length) return all;
+      if (/^esac(?!\w)/.test(s.slice(this.i, this.i + 5))) {
+        this.i += 4;
+        return all;
+      }
+      if (s[this.i] === "(") this.i++;
+      while (this.i < s.length && s[this.i] !== ")") {
+        if (META.includes(s[this.i])) this.i++;
+        else this.piece(newWord());
+      }
       this.i++;
-    } while (depth && this.i < this.s.length);
+      all.push(...this.list(undefined, true));
+    }
   }
 
   bodies(): void {
@@ -398,8 +432,10 @@ class Parser {
     const rest = s.slice(this.i + 1, this.i + 3);
     if (rest === "((") {
       this.i++;
-      this.arithmetic();
-    } else if (rest[0] === "(") {
+      if (this.arithmetic()) return;
+      this.i--;
+    }
+    if (rest[0] === "(") {
       this.i += 2;
       w.subs.push({ list: this.list(")"), process: false });
       w.v += "$()";
@@ -460,12 +496,12 @@ export type Finding = { rule: string; program: string; hint?: string };
 
 export function isEnvPath(p: string): boolean {
   const base = p.replace(/\/+$/, "").split(/[/:=]/).pop() ?? "";
-  // .env, .envrc, .env.local, .env* - not .envoy.yaml, .environment or .env.ts.
-  return /^\.env(rc)?($|[^a-z])/i.test(base) && !/\.(example|sample|template|[cm]?[jt]sx?|py|md)$/.test(base);
+  // .env*, but not .envoy.yaml, .environment or code such as .env.ts.
+  return base.startsWith(".env") && !/^\.(envoy|environment)|\.(example|sample|template|[cm]?[jt]sx?|py|md)$/.test(base);
 }
 
 export function isSecretName(name: string): boolean {
-  if (/_(PATH|FILE|DIR|NAME|LEN|COUNT|ID|URL|URI|ARN)$/i.test(name) || /^keys?$/i.test(name)) return false;
+  if (/_(PATH|FILE|DIR|NAME|LEN|COUNT|ID|URL|URI|ARN)$/i.test(name) || /^keys?$/.test(name)) return false;
   if (/^(issue|cache|sort|primary|foreign|partition|project|idempotency)_?key$/i.test(name)) return false;
   if (/(TOKEN(?!S|IZ)|SECRET|PASSWORD|PASSWD|APIKEY)/i.test(name)) return true;
   const parts = name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toUpperCase().split("_");
@@ -570,9 +606,9 @@ const VALUED: Record<string, string[]> = {
 const valuedFor = (name: string) =>
   VALUED[name === "egrep" || name === "fgrep" ? "grep" : name === "gawk" ? "awk" : name === "ag" ? "rg" : name] ?? [];
 
-// A pattern that can only match `NAME=`, for grep -o.
+// A pattern that can only match a name at the start of a line, for grep -o.
 const NAME_PART = String.raw`(?:\[(?:A-Z|a-z|0-9|_|\[:(?:upper|lower|alpha|alnum|digit):\])+\]|\\w|[A-Za-z0-9_])(?:[*+?]|\{\d*,?\d*\})?`;
-const NAMES_ONLY_GREP = new RegExp(String.raw`^\^(?:\(export (?:[+*])?\)\?|export )?(?:${NAME_PART})+=\$?$`);
+const NAMES_ONLY_GREP = new RegExp(String.raw`^\^(?:\(export (?:[+*])?\)\?|export )?(?:${NAME_PART})+=?\$?$`);
 
 const NAMES_ONLY_JQ =
   /^\s*(?:(?:\.[\w.[\]]*)?\s*\|\s*)?(?:keys(?:_unsorted)?(?:\[\])?|length)\s*$|^\s*\.[\w.[\]]*\.(?:label|title|name|id)\s*$/;
@@ -638,8 +674,8 @@ function passesOn(cmd: Cmd): boolean {
 const envFileHint = (path: string) =>
   `names only: grep -oE '^(export )?[A-Z_][A-Z0-9_]*=' ${quote(path)} ; a count or hash: wc -l ${quote(path)} or sha256sum ${quote(path)}`;
 // Variables and globs in the path must still work in the suggested command.
-const quote = (s: string) =>
-  /^[\w./~*?-]+$/.test(s) ? s : /^[\w./~${}-]+$/.test(s) ? `"${s}"` : `'${s.replaceAll("'", `'\\''`)}'`;
+const quote = (s: string): string =>
+  s.includes("$()") ? quote(s.replace(/^.*\$\(\)/, "<folder>")) : /^[\w./~*?-]+$/.test(s) ? s : /^[\w./~${}-]+$/.test(s) ? `"${s}"` : `'${s.replaceAll("'", `'\\''`)}'`;
 const envFile = (program: string, path: string): Finding => ({ rule: "env-file", program, hint: envFileHint(path) });
 const envDump = (program: string): Finding => ({ rule: "env-dump", program, hint: "names only: compgen -e" });
 const secretVar = (program: string, name: string): Finding => ({
@@ -653,7 +689,8 @@ const secretVar = (program: string, name: string): Finding => ({
 function named(words: Word[]): string[] {
   const w = words.map((x) => x.v);
   if (GREPS.has(unwrap(words).name) && w.some((a) => /^-[a-zA-Z]*v/.test(a))) return [];
-  return w.filter((_, i) => !(/^-i?(name|path|wholename|regex)$/.test(w[i - 1] ?? "") && (/^(!|-not)$/.test(w[i - 2] ?? "") || w[i + 1] === "-prune")));
+  const pruned = (i: number) => w.slice(i + 1).find((x) => /^-(prune|exec|execdir|ok|print0?|delete)$/.test(x)) === "-prune";
+  return w.filter((_, i) => !(/^-i?(name|path|wholename|regex)$/.test(w[i - 1] ?? "") && (/^(!|-not)$/.test(w[i - 2] ?? "") || pruned(i))));
 }
 
 // A grep that keeps only variables named at the start of the line, none secret.
@@ -662,7 +699,11 @@ function selectsNames(cmd: Cmd): boolean {
   if (!GREPS.has(name)) return false;
   const { flags, values, operands } = split(args, valuedFor(name));
   const pattern = values.find(([o]) => o === "-e")?.[1] ?? operands[0] ?? "";
-  return !flags.some((f) => /^-[a-zA-Z]*v/.test(f)) && /^\^\(?[A-Za-z_]/.test(pattern) && !/TOKEN|KEY|SECRET|PASS|AUTH|CRED/i.test(pattern);
+  const patterns = values.filter(([o]) => o === "-e").map(([, v]) => v);
+  if (!patterns.length) patterns.push(pattern);
+  // -v keeps the rest, -A -B -C add lines of other variables.
+  if (flags.some((f) => /^-([a-zA-Z]*[vABC]|\d)|^--(invert|after|before|context)/.test(f))) return false;
+  return patterns.every((p) => /^\^\(?[A-Za-z_]/.test(p) && !/TOKEN|KEY|SECRET|PASS|AUTH|CRED/i.test(p));
 }
 
 // The finding for a command whose output is shown, or null.
@@ -677,8 +718,10 @@ function source(cmd: Cmd, name: string, args: Word[], earlier: Cmd[], later: () 
   if (PRINTERS.has(name) && !reduces(name, args) && [...plain, ...inputs].some(environ) && !later().some(selectsNames)) return envDump(name);
   if (name === "jq" || name === "awk" || name === "gawk") {
     const program = split(args, valuedFor(name)).operands[0] ?? "";
-    const dumps = name === "jq" ? /^\s*(env|\$ENV)\s*($|\|(?!\s*keys))/ : /for\s*\([^)]*\bin\s+ENVIRON\b/;
+    const dumps = name === "jq" ? /^\s*\[?\s*(env|\$ENV)\s*\]?\s*($|\|(?!\s*keys))/ : /for\s*\([^)]*\bin\s+ENVIRON\b/;
     if (dumps.test(program)) return envDump(name);
+    const wanted = name === "jq" ? /(?<![.\w])(?:env|\$ENV)\.([A-Za-z_]\w*)/.exec(program)?.[1] : undefined;
+    if (wanted && isSecretName(wanted)) return secretVar(name, wanted);
   }
 
   // `$(< file)` prints the file like cat.
@@ -757,6 +800,7 @@ function source(cmd: Cmd, name: string, args: Word[], earlier: Cmd[], later: () 
     const inner = operands[0];
     // Without a command, or with echo, xargs prints what it reads.
     if (inner === undefined || /^(echo|printf)$/.test(inner)) {
+      if (inputs.some(environ)) return envDump(name);
       const read = [...values.filter(([o]) => o === "-a" || o === "--arg-file").map(([, v]) => v), ...inputs].find(isEnvPath);
       return read ? envFile(name, read) : null;
     }
@@ -869,45 +913,53 @@ function programOf(tool: string, input: any): string {
 // (`grep -h`, `xargs grep`, `rg --heading` and context lines drop the name).
 
 const WITHHELD = "[secret guard: lines from env files withheld]";
+const UNCHECKED = "[secret guard: too many folders to find every env file; lines of one may be shown. Search a smaller folder.]";
 
-// The start of every `NAME=value` line of the env files below `roots`.
-export function envAssignments(roots: string[]): string[] {
+// Quotes and escapes differ between output formats.
+const unquoted = (s: string) => s.replace(/["'\\]/g, "");
+// Values that are settings, not secrets.
+const COMMON = /^(\$.*|\d+|true|false|production|development|staging|localhost|127\.0\.0\.1|utf-?8|warning)$/i;
+
+// The start of every `NAME=value` line of the env files below `roots`, nearest
+// first. `complete` is false when there were too many folders to look at all.
+export function envAssignments(roots: string[]): { lines: string[]; complete: boolean } {
   const found = new Set<string>();
   const seen = new Set<string>();
-  let budget = 20000; // folder entries, so that a search of $HOME stays quick
+  let budget = 5000; // folders, so that a search of $HOME stays quick
   const read = (file: string) => {
     try {
       const info = statSync(file);
       if (!info.isFile() || info.size > 262144) return;
       for (const line of readFileSync(file, "utf8").split("\n")) {
         const m = /^\s*(?:export\s+)?([A-Za-z_]\w*)=(.*?)\s*$/.exec(line);
-        const value = m?.[2].replace(/^["']|["']$/g, "") ?? "";
-        // Short values, numbers, booleans and references are not secrets.
-        if (m && value.length >= 6 && !/^(\$.*|\d+|true|false)$/i.test(value)) found.add(`${m[1]}=${m[2].slice(0, 32)}`);
+        const value = unquoted(m?.[2] ?? "");
+        // Only the start of the value: a later step may cut the line short.
+        if (m && value.length >= 6 && !COMMON.test(value)) found.add(`${m[1]}=${value.slice(0, 12)}`);
       }
     } catch {
       // Unreadable: the search cannot read it either.
     }
   };
-  const walk = (dir: string, depth: number) => {
-    if (seen.has(dir) || depth > 10) return;
+  const queue = roots.map((dir) => ({ dir, depth: 0 }));
+  for (let i = 0; i < queue.length; i++) {
+    const { dir, depth } = queue[i];
+    if (seen.has(dir)) continue;
+    if (--budget < 0) return { lines: [...found], complete: false };
     seen.add(dir);
     let entries;
     try {
       entries = readdirSync(dir, { withFileTypes: true });
     } catch {
-      return;
+      continue;
     }
     for (const e of entries) {
-      if (--budget < 0) return;
       const path = join(dir, e.name);
       if (e.isDirectory()) {
-        if (e.name !== ".git" && e.name !== "node_modules") walk(path, depth + 1);
+        if (depth < 10 && e.name !== ".git" && e.name !== "node_modules") queue.push({ dir: path, depth: depth + 1 });
       } else if (isEnvPath(e.name)) read(path);
     }
-  };
-  for (const root of roots) walk(root, 0);
-  return [...found];
+  }
+  return { lines: [...found], complete: true };
 }
 
 export function withholdEnvLines(text: string, assignments: string[] = []): string {
@@ -925,7 +977,10 @@ export function withholdEnvLines(text: string, assignments: string[] = []): stri
     else if (file) hide = !/^\d*$/.test(prefixed![2]); // a count stays
     else if (bare && !bare.startsWith("[")) inEnvFile = !/\s/.test(bare.replace(/\s+[[(].*$/, "")) && isEnvPath(bare.replace(/\s+[[(].*$/, ""));
     else inEnvFile = false;
-    if (!hide) hide = assignments.some((a) => bare.includes(a));
+    if (!hide && assignments.length) {
+      const plain = unquoted(bare);
+      hide = assignments.some((a) => plain.includes(a));
+    }
     if (!hide) out.push(line);
     else {
       changed = true;
@@ -942,25 +997,25 @@ const searches = (list: List): boolean =>
       return (
         GREPS.has(name) ||
         (name === "git" && args.some((a) => a.v === "grep")) ||
-        ((name === "find" || name === "xargs") && args.some((a) => GREPS.has(baseName(a.v)))) ||
+        ((name === "find" || name === "xargs" || name === "fd") && args.some((a) => GREPS.has(baseName(a.v)))) ||
         (!!c.group && searches(c.group)) ||
         c.words.some((w) => w.subs.some((s) => searches(s.list)))
       );
     }),
   );
 
-// The folders a search may read: the working one and every folder it names.
+// The folders a search may read: every folder it names, then the working one.
 function searchRoots(cwd: string, words: string[]): string[] {
-  const roots = [cwd];
+  const roots: string[] = [];
   for (const word of words) {
     const path = resolve(cwd, word.replace(/^(~|\$HOME|\$\{HOME\})(?=\/|$)/, homedir()));
     try {
-      if (!word.startsWith("-") && statSync(path).isDirectory() && !`${path}/`.startsWith(`${cwd}/`)) roots.push(path);
+      if (!word.startsWith("-") && statSync(path).isDirectory()) roots.push(path);
     } catch {
       // Not a path.
     }
   }
-  return roots;
+  return [...roots, cwd];
 }
 
 const wordsOf = (list: List): string[] =>
@@ -1050,12 +1105,14 @@ export default function secretGuard(pi: ExtensionAPI): void {
     const found = new Set<string>();
     const commands = commandsOf(tool, input);
     let withheld = false;
+    let complete = true;
     let withhold = (text: string) => text;
     if (GREP_TOOLS.has(tool) || commands.some((c) => searches(parse(c)))) {
       const named = [...commands.flatMap((c) => wordsOf(parse(c))), ...(typeof input?.path === "string" ? [input.path] : [])];
-      const assignments = envAssignments(searchRoots(ctx?.cwd ?? process.cwd(), named));
+      const env = envAssignments(searchRoots(ctx?.cwd ?? process.cwd(), named));
+      complete = env.complete;
       withhold = (text) => {
-        const kept = withholdEnvLines(text, assignments);
+        const kept = withholdEnvLines(text, env.lines);
         if (kept !== text) withheld = true;
         return kept;
       };
@@ -1065,6 +1122,9 @@ export default function secretGuard(pi: ExtensionAPI): void {
       const value = maskDeep(result[key], found, new Map(), withhold);
       if (value !== result[key]) patch[key] = value;
     }
+    // Never silent about what was not checked.
+    const content = (patch.content ?? result.content) as any[] | undefined;
+    if (!complete && !content?.some((p) => p?.text === UNCHECKED)) patch.content = [...(content ?? []), { type: "text", text: UNCHECKED }];
     // Pi drops the structured output when only the content is replaced.
     if (patch.content && !patch.structuredContent && result.structuredContent !== undefined) patch.structuredContent = result.structuredContent;
     if (withheld) record(ctx, "refused", "env-lines", GREP_TOOLS.has(tool) ? tool : "grep");
