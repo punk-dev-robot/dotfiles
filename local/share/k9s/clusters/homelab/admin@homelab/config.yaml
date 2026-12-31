@@ -2,7 +2,7 @@
 # namespace) and keeps the values below.
 k9s:
   cluster: homelab
-  # The only kubeconfig is full admin. To change things: k9lab --write
+  # Full admin. k9lab --write lifts this; plain k9lab uses view@homelab
   readOnly: true
   namespace:
     active: all

@@ -179,9 +179,20 @@ alias lg='lazygit'
   alias wtx='wt prune-gone'
 
 # kubernetes
-# k9s on the homelab cluster, never the default ~/.kube/config. Read-only (`--write` lifts it),
-# but k9s still offers trigger and suspend on CronJobs, after a question.
-alias k9lab='KUBECONFIG=~/.config/homelab-k8s/kubeconfig k9s --context admin@homelab -A --readonly'
+# k9s on the homelab cluster, never the default ~/.kube/config (a work cluster). Uses the view-only
+# file; `k9lab --write` uses the admin file, which is not on every machine.
+function k9lab {
+  local dir=~/.config/homelab-k8s
+  local file=$dir/kubeconfig-view context=view@homelab mode=--readonly
+  if (( ${@[(I)--write]} )); then
+    file=$dir/kubeconfig context=admin@homelab mode=--write
+  fi
+  if [[ ! -r $file ]]; then
+    print -u2 "k9lab: no $file on this machine (needed for $context)"
+    return 1
+  fi
+  KUBECONFIG=$file k9s --context $context -A $mode "${(@)@:#--write}"
+}
 # alias kdhm='kubectl describe HelmChart'
 # alias kdelhm='kubectl delete HelmChart'
 # alias kedhm='kubectl edit HelmChart'
