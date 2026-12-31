@@ -30,7 +30,7 @@
     "npm:@plannotator/pi-extension",
     "npm:pi-skills-manager",
     "npm:@d3ara1n/pi-context-include",
-    "git:github.com/punk-dev-robot/pi-otel@49ca0b7c1707de70a9290ab5154ab2b6c0a2b51d",
+    "git:github.com/punk-dev-robot/pi-otel@a9cff8ac761698a41cb3d93f2ab8c62db5a1be63",
     "npm:@gotgenes/pi-anthropic-auth",
     "npm:pi-open-tui"
   ],
