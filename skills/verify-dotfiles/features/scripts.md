@@ -44,6 +44,15 @@ Preconditions: `"$B" render "$S/after" omarchy` (and `before`), so that
   a shell and use what changed: `zsh -i -c '<command>'` in the box. The first
   start clones plugins, so `--net` once, then run without it and compare the
   errors with the `before` box.
+- **mise in a new shell** (after any zsh change): shims keep tools running when
+  activation is lost, so nothing else shows it. Both lines must say `1`, not
+  `LOST` (the cd hook and `[env]` of `mise.toml`):
+
+  ```bash
+  "$B" run "$S/after" bash -c 'mkdir -p m && printf "[env]\nVERIFY_MISE=1\n" >m/mise.toml
+    for f in -ic -ilc; do MISE_TRUSTED_CONFIG_PATHS=$HOME/m zsh $f \
+      "cd ~/m; echo mise \$0 $f: \${VERIFY_MISE:-LOST}"; done'
+  ```
 - **git hooks:** in the box, `git init` a scratch repo, set `core.hooksPath` to
   `~/.config/git/hooks`, commit and merge.
 - **dotter hooks:** run the hook in the box with stubs for `sudo`, `systemctl`
