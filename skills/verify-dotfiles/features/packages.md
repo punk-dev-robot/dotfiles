@@ -67,10 +67,11 @@ box must show it.
 
 ## Gotchas
 
-- The pin `49ca0b7` masks provider tokens, not private keys: `key` above 0 there
-  is today's state.
+- The pin `a9cff8a` masks provider tokens, PEM private keys and the command
+  line. The pin before it, `49ca0b7`, masked only tokens: `key` above 0 there.
 - pi-otel also exports the process command line. `probe.mjs` sends the prompt on
-  stdin for that reason; a secret given as an argument is a separate check.
+  stdin for that reason; a secret given as an argument is a separate check
+  (give it after `<out>`, it goes to Pi's command line).
 - pi-otel reads `~/.pi/agent/settings.json`; environment variables win. The box
   always sets the endpoint to a dead local port unless `probe.mjs` sets its own.
 - The real backend's limits and view are `Not proven`.
