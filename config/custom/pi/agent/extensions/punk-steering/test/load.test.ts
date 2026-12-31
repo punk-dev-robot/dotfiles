@@ -21,7 +21,7 @@ const unreadable = (name: string) => {
 };
 
 /** Fresh session over the given rule files → what the user saw, and whether `cat x` was stopped. */
-async function session(setup: () => void, hasUI = true) {
+async function session(setup: () => void, hasUI = true, trusted = false) {
 	rmSync(dir, { recursive: true, force: true });
 	mkdirSync(dir);
 	setup();
@@ -36,7 +36,7 @@ async function session(setup: () => void, hasUI = true) {
 	const ctx = {
 		cwd: agent,
 		hasUI,
-		isProjectTrusted: () => false,
+		isProjectTrusted: () => trusted,
 		sessionManager: { getSessionId: () => "s" },
 		ui: { notify: (text: string, type: string) => seen.push({ text, type }) },
 	};
@@ -89,6 +89,22 @@ test("all broken: said loudly, as an error, with every file named", async () => 
 test("no rule files at all is also said, not taken as fine", async () => {
 	const { seen } = await session(() => {});
 	assert.match(seen[0].text, /NO RULES LOADED/);
+});
+
+test("a steering folder that is a dead link is reported, though project rules still load", async () => {
+	const project = join(agent, ".pi", "steering");
+	mkdirSync(project, { recursive: true });
+	writeFileSync(join(project, "mine.md"), GUARD);
+	const { seen } = await session(
+		() => {
+			rmSync(dir, { recursive: true });
+			symlinkSync(join(agent, "gone"), dir);
+		},
+		true,
+		true,
+	);
+	rmSync(join(agent, ".pi"), { recursive: true });
+	assert.match(seen[0]?.text ?? "", /steering: ENOENT/);
 });
 
 test("without a UI the warning goes to stderr", async (t) => {

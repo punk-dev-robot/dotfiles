@@ -5,7 +5,7 @@
  * Settings: <agentDir>/punk-steering.json  { "level": "off" | "observe" | "advise" | "rewrite" }  (default advise).
  * Everything decision-shaped lives in resolver.ts; this file is discovery + side effects + /steering.
  */
-import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -47,7 +47,8 @@ function loadDir(dir: string, source: Rule["source"]) {
   };
   let entries: string[] = [];
   attempt(dir, () => {
-    if (existsSync(dir)) entries = readdirSync(dir);
+    // lstat, not exists: a folder that is a dead link must be reported, not taken as absent.
+    if (lstatSync(dir, { throwIfNoEntry: false })) entries = readdirSync(dir);
   });
   for (const f of entries.filter((f) => f.endsWith(".md")).sort()) {
     const name = basename(f, ".md");
