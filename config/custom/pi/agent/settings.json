@@ -1,7 +1,7 @@
 {
   "packages": [
     "npm:pine-of-glass",
-    "npm:pi-observational-memory",
+    "git:github.com/elpapi42/pi-observational-memory@a94a98df103b6d8d297b5676152678fc56b76e25",
     "npm:@ff-labs/pi-fff",
     {
       "source": "npm:@dietrichgebert/ponytail",
@@ -73,11 +73,19 @@
     "compactAfterTokens": 180000,
     "compactAfterTokensMode": "calibrated",
     "observationsPoolMaxTokens": 20000,
-    "observationsPoolTargetTokens": 10000,
+    "observationsPoolTargetTokens": 5000,
+    "workerMemoryMaxTokens": 15000,
+    "compactionSummaryMaxTokens": 20000,
+    "compactionCatchUpMaxChunks": 0,
     "agentMaxTurns": 16,
     "model": {
       "provider": "openai-codex",
-      "id": "gpt-6.3-astra",
+      "id": "gpt-6.2-sol",
+      "thinking": "low"
+    },
+    "fallbackModel": {
+      "provider": "anthropic",
+      "id": "claude-haiku-4-5",
       "thinking": "low"
     },
     "showWorkerNotifications": false,
