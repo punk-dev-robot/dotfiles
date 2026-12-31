@@ -11,8 +11,8 @@
 # Inside the box HOME has the real path but is <box>/home, the clone is
 # ~/dotfiles, the rest of /home, /run, /tmp, /var and /mnt is empty (/etc, /usr
 # and /opt can be read), the environment is new, and there is no network unless
-# --net: then the internet and the LAN through pasta, never this machine's own
-# services. Telemetry always points nowhere.
+# --net: then the public internet over IPv4 through pasta, and nothing private:
+# not this machine, its containers or VPN, or the LAN. Telemetry points nowhere.
 # Once something has run in a box, its home and tree are untrusted: read and
 # write them only through `run`, never with git or a redirect from outside.
 set -euo pipefail
@@ -54,11 +54,25 @@ run() {
   done
   local wrap=()
   if [ -n "$net" ]; then
-    # A network of its own: nothing on this machine's loopback or Unix sockets
-    # is reachable. --share-net below shares pasta's network, not the host's.
-    command -v pasta >/dev/null || die "--net needs pasta (package passt)"
-    echo "nameserver 10.255.255.1" >"$d/resolv.conf"
-    wrap=(pasta -q --config-net --no-map-gw --dns-forward 10.255.255.1 -t none -u none -T none -U none --)
+    # A network of its own (pasta): the host's loopback and Unix sockets are not
+    # in it, and --share-net below shares this one, not the host's. The host's
+    # other addresses would still be reachable, so nftables in that network
+    # rejects the private ranges and every subnet of this machine. The box
+    # cannot change those rules; if they do not load, nothing runs.
+    { command -v pasta && command -v nft; } >/dev/null || die "--net needs pasta and nft"
+    echo "nameserver 192.0.2.1" >"$d/resolv.conf"
+    {
+      echo "table ip box {"
+      echo " chain out {"
+      echo "  type filter hook output priority 0;"
+      echo "  ip daddr { 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 } reject"
+      ip -4 -o addr show scope global | awk '{ print "  ip daddr " $4 " reject" }'
+      echo " }"
+      echo "}"
+    } >"$d/net.nft"
+    # shellcheck disable=SC2016
+    wrap=(pasta -q -4 --config-net --no-map-gw --dns-forward 192.0.2.1 -t none -u none -T none -U none --
+      sh -c 'nft -f "$1" && shift && exec "$@"' box "$d/net.nft")
     args+=(--share-net --ro-bind "$d/resolv.conf" "$(readlink -m /etc/resolv.conf)")
   fi
   "${wrap[@]}" bwrap "${args[@]}" --clearenv \

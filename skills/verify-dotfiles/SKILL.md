@@ -8,7 +8,7 @@ description: "Prove that a change to this dotfiles repo works before handing it 
 This repo is a live configuration. The owner's `~/dotfiles` is a checkout of it,
 and most deployed files are symlinks into that checkout: a merged change acts
 there as soon as it is pulled. So prove it in **the box**, a bubblewrap sandbox
-with an empty HOME ([box.sh](box.sh), Linux only; `--net` also needs `pasta`), before it gets there.
+with an empty HOME ([box.sh](box.sh), Linux only; `--net` also needs `pasta` and `nft`), before it gets there.
 
 ## Never
 
@@ -25,9 +25,10 @@ with an empty HOME ([box.sh](box.sh), Linux only; `--net` also needs `pasta`), b
   `box.sh run` for all of it (feed files on stdin). `render-*/` lists are yours.
 - Never send telemetry to Logfire or any real backend, and never give the box a
   real credential. Keys and tokens for a check are made up inside the box.
-- `--net` is for installing only. With it the box reaches the internet and the
-  LAN (not this machine's own services), and install scripts of packages and of
-  the change run with it: never drive a session or the changed code with `--net`.
+- `--net` is for installing only. With it the box reaches the public internet
+  (nothing of this machine, its containers, VPN or LAN), and install scripts of
+  packages and of the change run with it: never drive a session or the changed
+  code with `--net`.
 - The repo is public: no internal names, addresses or local paths of others in
   files, evidence you publish, or the pull request.
 
@@ -125,8 +126,8 @@ there before you delete.
 ## Helpers
 
 - [box-test.sh](box-test.sh): proves on a throwaway repo that a box cannot reach
-  the source's git objects or plant a git setting in its clone. Run it after any
-  change to `box.sh`.
+  the source's git objects, plant a git setting in its clone, or reach this
+  machine's services with `--net`. Run it after any change to `box.sh`.
 - [box.sh](box.sh): `new <box> <tree> <ref>`, `run [--net] <box> <cmd...>`,
   `render <box> omarchy|kubas-mac`, `pi-setup <box>`. Boxes are
   `~/dev/scratch/verify-*` only. `render` empties the box's HOME.

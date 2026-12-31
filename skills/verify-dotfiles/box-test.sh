@@ -8,7 +8,9 @@ scratch="$HOME/dev/scratch"
 src="$scratch/verify-selftest-$$-src"
 box="$scratch/verify-selftest-$$"
 ran="$scratch/verify-selftest-$$-ran"
-trap 'rm -rf "${src:?}" "${box:?}" "${ran:?}"' EXIT
+port_file="$scratch/verify-selftest-$$-port"
+listener=""
+trap '[ -z "$listener" ] || kill "$listener"; rm -rf "${src:?}" "${box:?}" "${ran:?}" "${port_file:?}"' EXIT
 
 fails=0
 ok() { echo "ok   $1"; }
@@ -43,6 +45,28 @@ if [ -e "$ran" ]; then
   bad "git outside the box ran the box's program"
 else
   ok "git outside the box runs nothing of the box's"
+fi
+
+# A --net box must not reach a service of this machine, at any of its addresses.
+python3 -c 'import socket, sys
+s = socket.socket()
+s.bind(("0.0.0.0", 0))
+s.listen(64)
+open(sys.argv[1], "w").write(str(s.getsockname()[1]))
+while True:
+    s.accept()[0].close()' "$port_file" &
+listener=$!
+for _ in $(seq 50); do [ -s "$port_file" ] && break; sleep 0.1; done
+[ -s "$port_file" ] || exit 2
+mapfile -t addrs < <(echo 127.0.0.1; ip -4 -o addr show scope global | awk '{ sub("/.*", "", $4); print $4 }')
+# shellcheck disable=SC2016
+reached="$("$B" run --net "$box" bash -c 'port=$1; shift
+  for a in "$@"; do timeout 3 bash -c "exec 3<>/dev/tcp/$a/$port" 2>/dev/null && echo open; done
+  echo "done"' _ "$(cat "$port_file")" "${addrs[@]}")" || exit 2
+if [ "$reached" = "done" ]; then
+  ok "a --net box reaches none of this machine's ${#addrs[@]} addresses"
+else
+  bad "a --net box reaches $(grep -c open <<<"$reached") of this machine's ${#addrs[@]} addresses"
 fi
 
 [ "$fails" -eq 0 ]
