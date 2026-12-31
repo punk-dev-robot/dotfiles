@@ -66,10 +66,14 @@ test("the suggested commands are allowed themselves and print no value", async (
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-"));
   const secret = tokens().github;
   fs.writeFileSync(path.join(dir, ".env"), `export GITHUB_TOKEN=${secret}\nDB_PASSWORD=hunter2hunter2\n`);
-  const env = { PATH: process.env.PATH, API_KEY: secret };
+  fs.mkdirSync(path.join(dir, "app"));
+  fs.copyFileSync(path.join(dir, ".env"), path.join(dir, "app/.env"));
+  const env = { PATH: process.env.PATH, API_KEY: secret, HOME: dir };
   const run = (command) => execFileSync("bash", ["-c", command], { cwd: dir, env, encoding: "utf8" });
   for (const [command, pattern] of [
     ["cat .env", /names only: (.+?) ; a count or hash: (.+?) or (.+?)\n/],
+    ['cat "$HOME/app/.env"', /names only: (.+?) ; a count or hash: (.+?) or (.+?)\n/],
+    ["cat app/.env*", /names only: (.+?) ; a count or hash: (.+?) or (.+?)\n/],
     ["env", /names only: (.+?)\n/],
     ["echo $API_KEY", /its length: (.+?) ; a hash: (.+?) ; is it set: (.+?)\n/],
   ]) {
@@ -131,7 +135,7 @@ test("withholds env lines from a folder-wide search, in every output format", as
   const builtin = "src/a.ts:3: const k = 1\n.env:1: TOKEN=abc\napp/.env.local-2- OTHER=def\n.env.example:1: TOKEN=";
   const grouped = "src/a.ts\n 3: k\n\nconfig/.env [modified]\n 1: TOKEN=abc\n 2- X=def\n\n.env.example\n 1: TOKEN=";
   const shell = "./.env:TOKEN=abc\n./.envrc:export T=def\n./.env:3\n./main.py:print";
-  for (const out of [builtin, grouped, shell].map(withholdEnvLines)) {
+  for (const out of [builtin, grouped, shell].map((o) => withholdEnvLines(o))) {
     assert.ok(!/abc|def/.test(out), out);
     assert.match(out, /lines from env files withheld/);
   }
@@ -146,6 +150,59 @@ test("withholds env lines from a folder-wide search, in every output format", as
   assert.equal(g.result("bash", { command: "cat notes" }, text(builtin)), undefined);
 });
 
+test("no output format of a real search gets an env password through", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-"));
+  const password = `pw-${tokens().aws}`;
+  fs.mkdirSync(path.join(dir, "app"));
+  for (const f of [".env", "app/.env.local"]) fs.writeFileSync(path.join(dir, f), `export DB_PASSWORD="${password}"\nAPI_HOST=db\n`);
+  fs.writeFileSync(path.join(dir, "main.py"), "DB_HOST = 1\n");
+  const sh = (command) => execFileSync("bash", ["-c", command], { cwd: dir, encoding: "utf8" });
+  sh("git init -q . && git add -A && git -c user.email=a@b -c user.name=a commit -qm x");
+  const g = await load();
+  g.ctx.cwd = dir;
+  const searches = [
+    "grep -r DB_ .",
+    "grep -r -h DB_ .",
+    "grep -r -B1 API_ .",
+    "grep -r -h -A1 DB_ .",
+    "grep -rZ DB_ .",
+    "grep -r --color=always DB_ .",
+    "grep -r DB_ . | cut -d: -f2",
+    "find . -type f | xargs grep -n DB_",
+    "find . -type f -print0 | xargs -0 grep -h DB_",
+    "git ls-files | xargs grep DB_",
+    "git grep -h DB_",
+    "git grep DB_ HEAD",
+    `grep -r DB_ ${dir}/app`,
+  ];
+  try {
+    sh("rg --version");
+    searches.push("rg --hidden --heading -n DB_ .", "rg --hidden -I DB_ .", "rg --hidden -o 'DB_.*' .");
+  } catch {
+    // No rg here: the grep formats cover the same code.
+  }
+  for (const command of searches) {
+    assert.equal(g.call("bash", { command }), undefined, `searching is allowed: ${command}`);
+    const out = sh(command);
+    assert.ok(out.includes(password), `the search itself finds it: ${command}`);
+    const patch = g.result("bash", { command }, text(out), { structuredContent: { output: out } });
+    assert.ok(!JSON.stringify(patch).includes(password), `password gets through: ${command}`);
+    assert.match(patch.content[0].text, /lines from env files withheld/, command);
+    assert.ok(patch.structuredContent, "codemode keeps its structured output");
+  }
+  assert.equal(g.result("bash", { command: "grep -rn DB_HOST ." }, text("./main.py:1:DB_HOST = 1\n")), undefined);
+  const harmless = "see app/.env: set PORT\n  - ./.env:/app/.env\nsrc/.env.ts:1:export const a = 1\n";
+  assert.equal(g.result("bash", { command: "grep -r env docs" }, text(harmless)), undefined, "text about env files stays");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("colour codes do not hide a token", () => {
+  const token = tokens().github;
+  for (const s of [`\x1b[32m${token}\x1b[0m`, `\x1b[01;31m\x1b[K${token.slice(0, 4)}\x1b[m\x1b[K${token.slice(4)}`])
+    assert.match(mask(s), /^\[REDACTED:github:[0-9a-f]{8}\]$/);
+  assert.equal(mask("\x1b[32mok\x1b[0m"), "\x1b[32mok\x1b[0m", "coloured output without a token stays as it is");
+});
+
 test("a broken check refuses the call and withholds the output, and says so", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-"));
   const broken = path.join(dir, "broken.ts");
@@ -153,7 +210,7 @@ test("a broken check refuses the call and withholds the output, and says so", as
   const crash = 'throw new Error("made-up crash");';
   const changed = code
     .replace("export function checkToolCall(tool: string, input: any): Finding | null {", `$&\n  ${crash}`)
-    .replace("export function maskDeep(v: any, found: Set<string>, seen = new Map<object, any>()): any {", `$&\n  ${crash}`);
+    .replace(/export function maskDeep\(.*\{$/m, `$&\n  ${crash}`);
   assert.equal(changed.split(crash).length, 3, "both crashes injected");
   fs.writeFileSync(broken, changed);
   const g = await load({}, broken);

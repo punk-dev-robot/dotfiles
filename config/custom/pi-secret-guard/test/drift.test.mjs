@@ -38,9 +38,17 @@ test("same patterns as the installed pi-otel", () => {
   const patterns = between(theirs, "const TOKEN_PATTERNS", "\n];").replace(/\n {2}\[\n {4}"auth",[\s\S]*?\n {2}\],/, "");
   assert.equal(between(ours, "const TOKEN_PATTERNS", "\n];"), patterns);
   assert.equal(
-    between(ours, "const PEM_MARK", "function mask("),
+    between(ours, "const PEM_MARK", "const ANSI"),
     between(theirs, "const PEM_MARK", "function redactSecrets("),
   );
+});
+
+// What the guard took from redactSecrets: the PEM pass, then the token patterns.
+// A new pass there (another kind of secret) must be looked at here.
+test("pi-otel masks in no more steps than we copied or left out", () => {
+  const body = between(code(path.join(otel, "src/redact.ts")), "function redactSecrets(", "\n}");
+  const calls = body.match(/redact\w+\(|\.replace\(|for \(const \[[^\]]*\] of \w+\)|\w+_ASSIGN/g);
+  assert.deepEqual(calls, ["redactSecrets(", "redactPem(", "for (const [kind, re] of TOKEN_PATTERNS)", ".replace(", ".replace(", "JSON_ASSIGN", ".replace(", "SHELL_ASSIGN"]);
 });
 
 test("same output as the installed pi-otel", async () => {
