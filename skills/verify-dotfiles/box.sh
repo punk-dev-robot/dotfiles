@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# A throwaway HOME for checking dotfiles changes (Linux, bubblewrap).
+#
+#   box.sh new <box> <tree> <ref>     clone <ref> of <tree> into <box>
+#   box.sh run [--net] <box> <cmd...> run a command in the box
+#   box.sh pi-setup <box>             render omarchy, then install Pi's packages and
+#                                     pi-lsp's modules (needs the network)
+#   box.sh render <box> <profile>     deploy omarchy|kubas-mac into an empty HOME,
+#                                     list the result in <box>/render-<profile>/
+#
+# Inside the box HOME has the real path but is <box>/home, the clone is
+# ~/dotfiles, the rest of /home, /run, /tmp and /mnt is empty, the environment is
+# new, and there is no network unless --net. Telemetry always points nowhere.
+set -euo pipefail
+
+die() { echo "box: $*" >&2; exit 2; }
+
+# <box> must be a folder of its own under ~/dev/scratch: new and render delete.
+box_dir() {
+  local d
+  d="$(realpath -m -- "$1")"
+  [[ "$d" == "$HOME"/dev/scratch/verify-* ]] || die "the box must be ~/dev/scratch/verify-<something>, not $d"
+  echo "$d"
+}
+
+run() {
+  local net=""
+  [ "$1" != --net ] || { net=1; shift; }
+  local d
+  d="$(box_dir "$1")"
+  shift
+  [ -d "$d/tree" ] || die "no box at $d (run new first)"
+  mkdir -p "$d/home"
+
+  local node="$HOME/.local/share/mise/installs/node/26/bin"
+  local args=(--die-with-parent --new-session --unshare-all --ro-bind / /
+    --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run --tmpfs /var/tmp
+    --tmpfs /root --tmpfs /home
+    --bind "$d/home" "$HOME" --bind "$d/tree" "$HOME/dotfiles"
+    --ro-bind "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" /tmp/verify)
+  local p
+  for p in /mnt /media /srv; do
+    [ ! -d "$p" ] || args+=(--tmpfs "$p")
+  done
+  # Programs only, read-only. Never a whole config or data folder.
+  for p in /home/linuxbrew "$HOME/.local/share/mise/installs" "$HOME/.local/share/mise/shims" \
+    "$HOME/.local/share/tessl/versions" ${GC_CITY:+"$GC_CITY/assets"}; do
+    [ ! -e "$p" ] || args+=(--ro-bind "$p" "$p")
+  done
+  if [ -n "$net" ]; then
+    args+=(--share-net)
+    [ ! -d /run/systemd/resolve ] || args+=(--ro-bind /run/systemd/resolve /run/systemd/resolve)
+  fi
+  bwrap "${args[@]}" --clearenv \
+    --setenv HOME "$HOME" --setenv USER "$(id -un)" \
+    --setenv PATH "$node:$HOME/.local/bin:/usr/bin:/home/linuxbrew/.linuxbrew/bin" \
+    --setenv TERM xterm-256color --setenv LANG C.UTF-8 --setenv XDG_RUNTIME_DIR /tmp \
+    --setenv VERIFY_BOX 1 --setenv PI_SKIP_VERSION_CHECK 1 \
+    --setenv OTEL_EXPORTER_OTLP_ENDPOINT http://127.0.0.1:9 \
+    --chdir "$HOME" "$@"
+}
+
+new() {
+  local d tree="$2" ref="$3"
+  d="$(box_dir "$1")"
+  rm -rf -- "$d"
+  mkdir -p "$d/home"
+  git clone -q --no-checkout "$tree" "$d/tree"
+  # A ref of <tree> (origin/main, HEAD, a branch) is resolved there, not in the clone.
+  git -C "$d/tree" checkout -q --detach "$(git -C "$tree" rev-parse --verify "$ref^{commit}")"
+}
+
+render() {
+  local d profile="$2" out
+  d="$(box_dir "$1")"
+  [ -f "$d/tree/.dotter/$profile.toml" ] || die "no profile $profile"
+  out="$d/render-$profile"
+  rm -rf -- "${d:?}/home" "${out:?}"
+  mkdir -p "$d/home" "$out/rendered"
+  # /etc targets go under ~/rootfs, as plain files of this user: nothing outside
+  # the box is written and dotter never asks for sudo.
+  sed -E 's#target = "/etc/#target = "~/rootfs/etc/#; s#, owner = "root"##' \
+    "$d/tree/.dotter/global.toml" >"$d/home/global.toml"
+  # The hooks call sudo, systemctl and another repo: they are switched off.
+  # The ~/.pi folder and link are what pre_deploy.sh would have made.
+  # shellcheck disable=SC2016
+  run "$d" bash -c '
+    mkdir -p ~/.pi ~/.config && ln -s "$HOME/.pi" ~/.config/pi
+    cd ~/dotfiles && dotter -y -v -g ~/global.toml -l ".dotter/$1.toml" \
+      --cache-file ~/.dotter-out/cache.toml --cache-directory ~/.dotter-out/cache \
+      --pre-deploy /nonexistent --post-deploy /nonexistent deploy' _ "$profile" >"$out/dotter.log" 2>&1 ||
+    { tail -n 20 "$out/dotter.log" >&2; die "dotter failed, see $out/dotter.log"; }
+  ! grep -E '\[(ERROR|WARN)\]' "$out/dotter.log" || die "dotter warned or failed, see $out/dotter.log"
+
+  (
+    cd "$d/home"
+    find . \( -path ./.dotter-out -o -path ./dotfiles -o -path ./global.toml -o -path ./.config/pi \) -prune \
+      -o -type l -printf 'link %P -> %l\n' -o -type f -printf 'file %P\n' | LC_ALL=C sort
+  ) >"$out/targets.txt"
+  local f
+  sed -n 's/^file //p' "$out/targets.txt" | while IFS= read -r f; do
+    mkdir -p "$out/rendered/$(dirname "$f")"
+    cp -- "$d/home/$f" "$out/rendered/$f"
+  done
+  echo "$out: $(grep -c '^link ' "$out/targets.txt") links, $(grep -c '^file ' "$out/targets.txt") rendered files"
+}
+
+pi_setup() {
+  local d
+  d="$(box_dir "$1")"
+  render "$d" omarchy
+  run --net "$d" bash -c 'pi update --extensions && cd ~/dotfiles/config/custom/pi-lsp && npm ci --no-audit --no-fund'
+}
+
+cmd="${1:-}"
+case "$cmd:$#" in
+  new:4) new "$2" "$3" "$4" ;;
+  render:3) render "$2" "$3" ;;
+  pi-setup:2) pi_setup "$2" ;;
+  run:*) [ $# -ge 3 ] || die "usage: run [--net] <box> <cmd...>"; shift; run "$@" ;;
+  *) die "usage: new <box> <tree> <ref> | run [--net] <box> <cmd...> | render <box> <profile> | pi-setup <box>" ;;
+esac
