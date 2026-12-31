@@ -643,7 +643,8 @@ function source(cmd: Cmd, name: string, args: Word[], earlier: Cmd[]): Finding |
     if (!shows || flags.some((f) => /^(--stat|--name-only|--name-status|--no-patch|--quiet|--exit-code-only|-l|-c|--count)$/.test(f))) return null;
     if (sub === "show" && flags.includes("-s")) return null;
     if (sub === "cat-file" && flags.some((f) => /^-[ets]$/.test(f))) return null;
-    const path = (sub === "grep" ? operands.slice(2) : operands.slice(1)).find(isEnvPath);
+    // `:!x`, `:^x` and `:(exclude)x` are pathspecs that leave files out.
+    const path = (sub === "grep" ? operands.slice(2) : operands.slice(1)).find((p) => !/^:([!^]|\([^)]*exclude)/.test(p) && isEnvPath(p));
     return path ? envFile(`git`, path.split(":").pop()!) : null;
   }
 
