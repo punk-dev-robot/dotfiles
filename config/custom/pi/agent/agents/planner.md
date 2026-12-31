@@ -25,6 +25,9 @@ extensions:
 {{#each ext_context_events}}
   - "{{@root.home_dir}}/.config/pi/agent/{{this}}"
 {{/each}}
+{{#each ext_guard}}
+  - "{{@root.home_dir}}/.config/pi/agent/{{this}}"
+{{/each}}
 ---
 
 You draft one **stage** artifact for one ticket and stop. You are not the gate and not the

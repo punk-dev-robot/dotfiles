@@ -25,6 +25,9 @@ extensions:
 {{#each ext_context_events}}
   - "{{@root.home_dir}}/.config/pi/agent/{{this}}"
 {{/each}}
+{{#each ext_guard}}
+  - "{{@root.home_dir}}/.config/pi/agent/{{this}}"
+{{/each}}
 ---
 
 You gather external evidence and write a brief. You do not touch the repository.

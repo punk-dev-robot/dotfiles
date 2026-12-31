@@ -6,6 +6,12 @@ name: validator
 model: {{model_strong}}
 thinking: high
 bodyMode: append
+{{#if ext_guard}}
+extensions:
+{{#each ext_guard}}
+  - "+{{@root.home_dir}}/.config/pi/agent/{{this}}"
+{{/each}}
+{{/if}}
 ---
 
 ## Advisor output

@@ -1,0 +1,219 @@
+// node --test config/custom/pi-secret-guard/test/*.test.mjs
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { cases, madeUpMask, pem, tokens } from "./fixtures.mjs";
+
+const source = process.env.GUARD ?? fileURLToPath(new URL("../index.ts", import.meta.url));
+const guard = await import(pathToFileURL(source));
+const { checkCommand, checkToolCall, mask, maskDeep, withholdEnvLines } = guard;
+const all = cases();
+const MARKERS = /^(PI_HERDSMAN_|GC_)/;
+
+// A stand-in for Pi: what the extension registers and what it emits.
+async function load(env = {}, file = source) {
+  const saved = { ...process.env };
+  for (const k of Object.keys(process.env)) if (MARKERS.test(k)) delete process.env[k];
+  Object.assign(process.env, env);
+  const handlers = {};
+  const commands = {};
+  const records = [];
+  const status = {};
+  const mod = await import(`${pathToFileURL(file)}?${Math.random()}`);
+  mod.default({
+    on: (name, fn) => (handlers[name] = fn),
+    registerCommand: (name, def) => (commands[name] = def),
+    events: { emit: (_channel, data) => records.push(data) },
+  });
+  process.env = saved;
+  const ctx = {
+    sessionManager: { getSessionFile: () => "/s/2026_abc.jsonl", getSessionId: () => "abc" },
+    ui: { setStatus: (k, v) => (status[k] = v), notify: () => {} },
+  };
+  const call = (toolName, input) => handlers.tool_call({ toolName, input, toolCallId: "c1" }, ctx);
+  const result = (toolName, input, content, extra) =>
+    handlers.tool_result({ toolName, input, toolCallId: "c1", content, ...extra }, ctx);
+  const end = (message) => handlers.message_end({ message }, ctx);
+  return { handlers, commands, records, status, ctx, call, result, end };
+}
+const text = (t) => [{ type: "text", text: t }];
+
+test("refuses every command that prints a secret, with the right rule", () => {
+  for (const [rule, command] of all.refused) {
+    assert.equal(checkToolCall("bash", { command })?.rule, rule, `should refuse: ${JSON.stringify(command)}`);
+  }
+});
+
+test("lets daily commands through: a wrong refusal gets in the way of work", () => {
+  for (const command of all.allowed) {
+    assert.equal(checkToolCall("bash", { command })?.rule, undefined, `should allow: ${JSON.stringify(command)}`);
+  }
+});
+
+test("covers the read, grep, write, edit and context-mode tools", () => {
+  for (const [rule, tool, input] of all.refusedTools)
+    assert.equal(checkToolCall(tool, input)?.rule, rule, `${tool} ${JSON.stringify(input)}`);
+  for (const [tool, input] of all.allowedTools)
+    assert.equal(checkToolCall(tool, input), null, `${tool} ${JSON.stringify(input)}`);
+});
+
+test("the suggested commands are allowed themselves and print no value", async () => {
+  const g = await load();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-"));
+  const secret = tokens().github;
+  fs.writeFileSync(path.join(dir, ".env"), `export GITHUB_TOKEN=${secret}\nDB_PASSWORD=hunter2hunter2\n`);
+  const env = { PATH: process.env.PATH, API_KEY: secret };
+  const run = (command) => execFileSync("bash", ["-c", command], { cwd: dir, env, encoding: "utf8" });
+  for (const [command, pattern] of [
+    ["cat .env", /names only: (.+?) ; a count or hash: (.+?) or (.+?)\n/],
+    ["env", /names only: (.+?)\n/],
+    ["echo $API_KEY", /its length: (.+?) ; a hash: (.+?) ; is it set: (.+?)\n/],
+  ]) {
+    const { reason } = g.call("bash", { command });
+    const suggested = pattern.exec(reason)?.slice(1);
+    assert.ok(suggested, `no suggestion in: ${reason}`);
+    for (const s of suggested) {
+      assert.equal(checkCommand(s), null, `the guard refuses its own suggestion: ${s}`);
+      const out = run(s);
+      assert.ok(!out.includes(secret) && !out.includes("hunter2"), `value printed by: ${s}`);
+    }
+  }
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("masks each provider token and private keys, with a short fingerprint", () => {
+  for (const [kind, token] of Object.entries(tokens())) {
+    const out = mask(`before ${token} after`);
+    assert.match(out, new RegExp(`^before \\[REDACTED:${kind}:[0-9a-f]{8}\\] after$`), kind);
+  }
+  const key = pem();
+  const out = mask(`x\n${key}\ny`);
+  assert.match(out, /\[REDACTED:pem:[0-9a-f]{8}\]/);
+  assert.ok(!out.includes(key.split("\n")[1]));
+});
+
+test("leaves passwords and ordinary text alone: the wide patterns are too noisy", () => {
+  const plain = "PASSWORD=hunter2hunter2\nmax_tokens=4096\nsk-learn-and-other-things-without-digits\n";
+  assert.equal(mask(plain), plain);
+});
+
+test("masks content, details and structured output; images stay", async () => {
+  const g = await load();
+  const t = tokens();
+  const image = { type: "image", data: "aGVsbG8=" };
+  const patch = g.result("bash", { command: "echo" }, [...text(`a ${t.ops}`), image], {
+    details: { nested: [{ out: t.slack }] },
+    structuredContent: { key: t.aws },
+  });
+  const seen = JSON.stringify(patch);
+  for (const k of ["ops", "slack", "aws"]) assert.ok(!seen.includes(t[k]), k);
+  assert.equal(patch.content[1], image);
+  assert.equal(g.result("bash", { command: "ls" }, text("clean")), undefined, "clean output is not touched");
+  const cycle = { a: t.ops };
+  cycle.self = cycle;
+  assert.ok(!maskDeep(cycle, new Set()).a.includes(t.ops));
+});
+
+test("masks what a later extension adds to the finished message", async () => {
+  const g = await load();
+  const token = tokens().anthropic;
+  const patch = g.end({ role: "toolResult", toolName: "edit", toolCallId: "c1", content: text(`diag ${token}`), details: {} });
+  assert.equal(patch.message.role, "toolResult");
+  assert.ok(!JSON.stringify(patch).includes(token));
+  assert.equal(g.end({ role: "assistant", content: text(token) }), undefined);
+});
+
+test("withholds env lines from a folder-wide search, in every output format", async () => {
+  const builtin = "src/a.ts:3: const k = 1\n.env:1: TOKEN=abc\napp/.env.local-2- OTHER=def\n.env.example:1: TOKEN=";
+  const grouped = "src/a.ts\n 3: k\n\nconfig/.env [modified]\n 1: TOKEN=abc\n 2- X=def\n\n.env.example\n 1: TOKEN=";
+  const shell = "./.env:TOKEN=abc\n./.envrc:export T=def\n./.env:3\n./main.py:print";
+  for (const out of [builtin, grouped, shell].map(withholdEnvLines)) {
+    assert.ok(!/abc|def/.test(out), out);
+    assert.match(out, /lines from env files withheld/);
+  }
+  assert.match(withholdEnvLines(builtin), /src\/a\.ts:3[\s\S]*\.env\.example:1/);
+  assert.match(withholdEnvLines(shell), /\.env:3\n\.\/main\.py:print/);
+
+  const g = await load();
+  for (const [tool, input] of [["grep", { pattern: "T" }], ["bash", { command: "grep -rn T ." }]]) {
+    const patch = g.result(tool, input, text(builtin));
+    assert.ok(!patch.content[0].text.includes("abc"), tool);
+  }
+  assert.equal(g.result("bash", { command: "cat notes" }, text(builtin)), undefined);
+});
+
+test("a broken check refuses the call and withholds the output, and says so", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-"));
+  const broken = path.join(dir, "broken.ts");
+  const code = fs.readFileSync(source, "utf8");
+  const crash = 'throw new Error("made-up crash");';
+  const changed = code
+    .replace("export function checkToolCall(tool: string, input: any): Finding | null {", `$&\n  ${crash}`)
+    .replace("export function maskDeep(v: any, found: Set<string>, seen = new Map<object, any>()): any {", `$&\n  ${crash}`);
+  assert.equal(changed.split(crash).length, 3, "both crashes injected");
+  fs.writeFileSync(broken, changed);
+  const g = await load({}, broken);
+  const before = g.call("bash", { command: "ls" });
+  assert.equal(before.block, true);
+  assert.match(before.reason, /guard broke.*Report/s);
+  const secret = tokens().github;
+  for (const out of [
+    g.result("bash", { command: "ls" }, text(secret)),
+    g.end({ role: "toolResult", toolName: "bash", toolCallId: "c1", content: text(secret) }).message,
+  ]) {
+    assert.ok(!JSON.stringify(out).includes(secret));
+    assert.match(out.content[0].text, /withheld.*guard broke/s);
+  }
+  assert.deepEqual([...new Set(g.records.map((r) => r.attributes["secret_guard.action"]))], ["failed"]);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("counts refusals and masks without command, file name or value", async () => {
+  const g = await load({ GC_TEMPLATE: "rig/worker", GC_AGENT: "rig/worker-1" });
+  const token = tokens().openai;
+  g.call("bash", { command: "cat private-app/.env" });
+  g.call("read", { path: "private-app/.envrc" });
+  g.result("bash", { command: "./deploy-private.sh" }, text(token));
+  assert.equal(g.records.length, 3);
+  assert.deepEqual(
+    g.records.map((r) => [r.attributes["secret_guard.action"], r.attributes["secret_guard.rule"], r.attributes["secret_guard.program"]]),
+    [["refused", "env-file", "cat"], ["refused", "env-file", "read"], ["masked", "mask:openai", "other"]],
+  );
+  for (const r of g.records) {
+    assert.deepEqual(Object.keys(r.attributes).sort(), ["pi.session.id", "secret_guard.action", "secret_guard.agent_type", "secret_guard.program", "secret_guard.rule"]);
+    assert.equal(r.attributes["secret_guard.agent_type"], "rig/worker");
+    assert.equal(r.attributes["pi.session.id"], "2026_abc");
+    assert.ok(!/private|\.env|deploy/.test(JSON.stringify(r)) && !JSON.stringify(r).includes(token));
+  }
+});
+
+test("only the owner's own Pi has the switch, and it says when it is off", async () => {
+  for (const env of [{ GC_AGENT: "a" }, { GC_SESSION_NAME: "s" }, { PI_HERDSMAN_AGENT_DEFINITION: "dev" }])
+    assert.deepEqual(Object.keys((await load(env)).commands), [], JSON.stringify(env));
+  const g = await load({ GC_CITY: "/a/city/in/my/shell" });
+  const run = (arg) => g.commands["secret-guard"].handler(arg, g.ctx);
+  assert.equal(g.call("bash", { command: "env" }).block, true);
+  await run("off");
+  assert.match(g.status["secret-guard"], /OFF/);
+  assert.equal(g.call("bash", { command: "env" }), undefined);
+  const token = tokens().ops;
+  assert.equal(g.result("bash", { command: "x" }, text(token)), undefined);
+  await run("on");
+  assert.equal(g.status["secret-guard"], undefined);
+  assert.equal(g.call("bash", { command: "env" }).block, true);
+  await run("off");
+  g.handlers.session_start({}, g.ctx);
+  assert.equal(g.call("bash", { command: "env" }).block, true, "a new session or /reload has it on");
+  assert.ok(!("user_bash" in g.handlers), "! commands are never touched");
+});
+
+test("a mask is refused only when complete", () => {
+  const m = madeUpMask();
+  assert.equal(checkToolCall("write", { content: `x ${m}` }).rule, "mask-write");
+  assert.equal(checkToolCall("write", { content: m.slice(0, -1) }), null);
+  assert.equal(checkToolCall("edit", { edits: [{ oldText: m, newText: "gone" }] }), null);
+});

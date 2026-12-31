@@ -143,6 +143,8 @@ ext_base = [
 ext_web = ["npm/node_modules/pi-web-access/dist/index.js"]
 ext_ponytail = ["npm/node_modules/@dietrichgebert/ponytail/pi-extension/index.js"]
 ext_context_events = ["extensions/context-events.ts"]
+# The installed secret guard (docs/reference/pi-secret-guard.md). PC only for now: omarchy.toml sets it.
+ext_guard = []
 # Appended to every worker body: steers and follow-ups must not truncate the report the owner receives.
 final_report = "Your final message is the complete report: restate every result, PR link, command output and open issue, even after steers or follow-ups. Only the final message reaches your owner."
 
@@ -165,6 +167,9 @@ depends = ["base"]
 depends = ["base"]
 
 [omarchy.files]
+# Secret guard: the loader makes Kuba's own Pi load the installed copy, and stop if it cannot.
+# post_deploy installs that copy from origin/main (local/bin/secret-guard-install).
+"config/custom/pi-secret-guard/load.ts" = "~/.config/pi/agent/extensions/secret-guard.ts"
 # KUB-79: agentgateway as a systemd user unit. config.yaml is a template (work routes are mac-only).
 "config/custom/agentgateway/config.yaml" = { target = "~/.config/agentgateway/config.yaml", type = "template" }
 "config/omarchy/systemd/agentgateway.service" = "~/.config/systemd/user/agentgateway.service"

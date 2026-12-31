@@ -33,7 +33,7 @@ for f in "${files[@]}"; do
       next
     }
     inlist && /^[[:space:]]*-[[:space:]]/ { s = $0; sub(/^[[:space:]]*-[[:space:]]*/, "", s); print s }
-  ' "$f" | sed -E 's/^[[:space:]]*["'\'']?//; s/["'\'']?[[:space:]]*$//' | grep -v '^$' || true)
+  ' "$f" | sed -E 's/^[[:space:]]*["'\'']?\+?//; s/["'\'']?[[:space:]]*$//' | grep -v '^$' || true)
   # body file references: a whole line `@./x`, `@../x`, `@/x`, `@~/x`, resolved from the definition's dir
   while IFS= read -r ref; do
     case $ref in
