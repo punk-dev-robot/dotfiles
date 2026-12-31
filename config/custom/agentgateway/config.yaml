@@ -22,6 +22,9 @@
 # set, writes a generated one into this file. "disabled" keeps the 1.5.0
 # behaviour and leaves the file alone. 1.5.0 rejects both settings added here.
 # The admin port (15000) serves no UI since 1.9.
+# Port 3000 has no login: dnsRebindingProtection (each mcp backend, off by
+# default) answers 403 to a Host or Origin that is not localhost, so a website
+# in a browser cannot reach it. 1.5.0 rejects it too.
 config:
   session:
     key: disabled
@@ -41,6 +44,9 @@ routes:
           pathPrefix: /mcp
     backends:
       - mcp:
+{{#if is_omarchy}}
+          dnsRebindingProtection: true
+{{/if}}
           targets:
             - name: exa
               mcp:
@@ -78,6 +84,9 @@ routes:
           pathPrefix: /logfire-swap
     backends:
       - mcp:
+{{#if is_omarchy}}
+          dnsRebindingProtection: true
+{{/if}}
           targets:
             - name: logfire-swap
               stdio:
@@ -91,6 +100,9 @@ routes:
           pathPrefix: /logfire
     backends:
       - mcp:
+{{#if is_omarchy}}
+          dnsRebindingProtection: true
+{{/if}}
           targets:
             - name: logfire
               stdio:
@@ -104,6 +116,9 @@ routes:
           pathPrefix: /newrelic
     backends:
       - mcp:
+{{#if is_omarchy}}
+          dnsRebindingProtection: true
+{{/if}}
           targets:
             - name: newrelic
               stdio:
@@ -115,6 +130,9 @@ routes:
           pathPrefix: /notion
     backends:
       - mcp:
+{{#if is_omarchy}}
+          dnsRebindingProtection: true
+{{/if}}
           targets:
             - name: notion
               stdio:
@@ -128,6 +146,9 @@ routes:
           pathPrefix: /slack
     backends:
       - mcp:
+{{#if is_omarchy}}
+          dnsRebindingProtection: true
+{{/if}}
           targets:
             - name: slack
               stdio:
