@@ -39,7 +39,8 @@ not in the Gas City agents yet (own changes), not in Claude Code or Codex.
   filtered, also what its other commands print.
 - A command with `case`, `[[ ]]`, `(( ))` or something left open is also checked
   piece by piece, quoted or not. So text such as `; env` inside a string of such
-  a command can be refused.
+  a command can be refused. So can `[[ $m =~ (dev|env) ]]` right after `{`,
+  `else` or a `case` pattern.
 
 ## Your own Pi
 
@@ -106,6 +107,11 @@ GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
 - **A folder search that hides file names (`-h`, `cut` and the like) can still
   show a password under an innocent name such as `LOGIN=`.** Also under a
   lower-case name (`password=`), or in another form (`name: value`, JSON).
+- In a search's output: an env file with CRLF line endings is not recognised by
+  its name, and a `NAME=value` is only seen at the start of the line as it was in
+  the file. So `- NAME=value` (compose), `ENV NAME=value`, `local`/`declare -x
+  NAME=value`, `# NAME=value` and a path with a space but no `/` get through.
+- A quoted string holding `([[ ` and later `]]` can hide the command between them.
 - A search whose later steps rewrite the `=`, or that prints only the values
   (`grep -o`, `cut -d= -f2`).
 - A loop that reads an env file through a redirect and prints it
