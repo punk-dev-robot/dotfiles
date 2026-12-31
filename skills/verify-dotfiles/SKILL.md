@@ -26,7 +26,7 @@ with an empty HOME ([box.sh](box.sh), Linux only; `--net` also needs `pasta` and
 - Never send telemetry to Logfire or any real backend, and never give the box a
   real credential. Keys and tokens for a check are made up inside the box.
 - `--net` is for installing only. With it the box reaches the public internet
-  (nothing of this machine, its containers, VPN or LAN), and install scripts of
+  over IPv4 (IPv6 is off in it; nothing of this machine, its containers, VPN or LAN), and install scripts of
   packages and of the change run with it: never drive a session or the changed
   code with `--net`.
 - The repo is public: no internal names, addresses or local paths of others in

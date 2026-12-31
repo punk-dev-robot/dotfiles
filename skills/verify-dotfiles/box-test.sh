@@ -49,8 +49,9 @@ fi
 
 # A --net box must not reach a service of this machine, at any of its addresses.
 python3 -c 'import socket, sys
-s = socket.socket()
-s.bind(("0.0.0.0", 0))
+s = socket.socket(socket.AF_INET6)
+s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+s.bind(("::", 0))
 s.listen(64)
 open(sys.argv[1], "w").write(str(s.getsockname()[1]))
 while True:
@@ -58,7 +59,7 @@ while True:
 listener=$!
 for _ in $(seq 50); do [ -s "$port_file" ] && break; sleep 0.1; done
 [ -s "$port_file" ] || exit 2
-mapfile -t addrs < <(echo 127.0.0.1; ip -4 -o addr show scope global | awk '{ sub("/.*", "", $4); print $4 }')
+mapfile -t addrs < <(printf '%s\n' 127.0.0.1 ::1; ip -o addr show scope global | awk '{ sub("/.*", "", $4); print $4 }')
 # shellcheck disable=SC2016
 reached="$("$B" run --net "$box" bash -c 'port=$1; shift
   for a in "$@"; do timeout 3 bash -c "exec 3<>/dev/tcp/$a/$port" 2>/dev/null && echo open; done
