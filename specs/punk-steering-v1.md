@@ -97,8 +97,9 @@ gated by `when.tools` like every rule, so a repowise check only runs when repowi
 **Rule discovery and merge.** Global: `<agentDir>/steering/*.md` (deployed by dotter from the
 dotfiles repo). Project: `.pi/steering/*.md` (only after project trust, via pi's resource
 discovery). Rule name = filename without extension; project wins on collision. Loaded on
-session start and `/reload`. Parse errors are collected and shown once via notify plus in
-`/steering`; the bad file is skipped.
+session start and `/reload`. Read and parse errors are per file: the bad file is
+skipped and named in a warning (stderr without a UI) and in `/steering`. A session with no rule at all
+says so as an error.
 
 **Overlap with other extensions' prose.** Not handled mechanically. Rules steer *gaps*: tools
 whose shipped guidance is absent or wrong. Where another extension's guidance should be
