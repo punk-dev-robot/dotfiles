@@ -41,6 +41,7 @@
       "lifecycle": "lazy"
     },
     "repowise": {
+      "disabled": true,
       "command": "repowise",
       "lifecycle": "lazy-keep-alive",
       "args": ["mcp", ".", "--transport", "stdio", "--all"],
