@@ -25,11 +25,21 @@ not in the Gas City agents yet (own changes), not in Claude Code or Codex.
   mask.
 - **A mask never lands in a file**: `write`, `edit` or a command with a complete
   mask in its new text is refused. The rest of such a file can be edited.
-- A folder-wide search cannot be refused beforehand: it runs, and lines from env
-  files are withheld, by the file name in the output or because they repeat a
-  `NAME=value` line of an env file below the searched folders. For that the guard
-  reads those env files (in memory only). In a tree of more than 5,000 folders it
-  says that it could not look at all of them.
+- A folder-wide search cannot be refused beforehand: `grep -r`, `rg`,
+  `git grep`, `find`/`xargs` with a grep, a grep over a glob or a variable, and
+  the `grep`/`ffgrep` tools. It runs, and two kinds of line are withheld from its
+  output, with a note that the `read` tool shows the file:
+  - every line under an env file's name;
+  - every `NAME=value` line (upper-case name) that looks like a secret, from any
+    file: the name holds `KEY`, `TOKEN`, `SECRET`, `PASS`, `AUTH`, `CRED`, `DSN`
+    or `PRIVATE`, or ends in `PW` or `_PWD`, or the value is a URL with a
+    password.
+
+  The guard reads no file for this. The whole output of such a command is
+  filtered, also what its other commands print.
+- A command with `case`, `[[ ]]`, `(( ))` or something left open is also checked
+  piece by piece, quoted or not. So text such as `; env` inside a string of such
+  a command can be refused.
 
 ## Your own Pi
 
@@ -51,18 +61,23 @@ Everyone loads an installed copy, `~/.config/pi/agent/secret-guard/index.ts`, no
 the checkout, so an unfinished edit cannot stop an agent. A change counts after
 merge, pull and install, then at each next start.
 
+First install, in this order:
+
 ```bash
-dotter deploy           # first time: the loader link and the helper definitions
-secret-guard-install    # later: takes origin/main, loads it in Pi, then swaps it in
-herdsman-defs-check
+# 1. merge the change, then:
+git -C ~/dotfiles pull
+~/dotfiles/local/bin/secret-guard-install   # must say "installed" or "already current"
+dotter deploy                               # the loader link and the helper definitions
+herdsman-defs-check                         # then start a new pi; `cat .env` must be refused
 ```
 
-`post_deploy.sh` runs `secret-guard-install` on Linux. If the new file does not
-load, the old copy stays and the script says so.
-
-**First deploy:** `dotter deploy` links the loader before the copy is installed.
-If that first install fails, your own Pi does not start: `pi -ne` does, and
+Do not deploy before the install says so: the loader that `dotter deploy` links
+stops your own Pi while there is no installed copy. `pi -ne` still starts, and
 `secret-guard-install` says why.
+
+Later changes: merge and pull, then `secret-guard-install` (`post_deploy.sh` also
+runs it on Linux). If the new file does not load, the old copy stays and the
+script says so.
 
 **Undo:** revert the change, `dotter deploy`. `dotter` removes the loader link and
 the helper entries; `rm -r ~/.config/pi/agent/secret-guard` removes the copy.
@@ -88,13 +103,17 @@ GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
   process lists, container or cluster inspection.
 - Encoded or reversed secrets; AWS secret access keys and temporary (`ASIA…`)
   ids; a token glued to a `_` or `-` before it.
-- A search whose later steps rewrite the `=`, or a symlinked folder met on the
-  way (not named).
+- **A folder search that hides file names (`-h`, `cut` and the like) can still
+  show a password under an innocent name such as `LOGIN=`.** Also under a
+  lower-case name (`password=`), or in another form (`name: value`, JSON).
+- A search whose later steps rewrite the `=`, or that prints only the values
+  (`grep -o`, `cut -d= -f2`).
+- A search inside `bash -c`, or by a program that is not `grep`, `rg`, `ag` or
+  `git grep`.
 - `grep '^PREFIX'` on `/proc/*/environ` also shows a secret variable that starts
   with that prefix.
-- A search that prints only the values (`grep -o`, `cut -d= -f2`), or values of
-  env files outside the searched folders without their file name; `git diff` or
-  `git log -p` that shows a tracked env file without naming it; `diff -r`.
+- `git diff` or `git log -p` that shows a tracked env file without naming it;
+  `diff -r`.
 - Text that is not tool output: what you paste, mail put into a prompt.
 - A value can show on your screen while a command still runs, and Pi's temporary
   file of a very long output is not masked.

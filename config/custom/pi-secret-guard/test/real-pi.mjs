@@ -60,7 +60,7 @@ fs.writeFileSync(
 
 const REFUSED = /Refused by the secret guard/;
 const MASKED = /\[REDACTED:[a-z]+:[0-9a-f]{8}\]/;
-const WITHHELD = /lines from env files withheld/;
+const WITHHELD = /lines that look like secrets withheld/;
 
 // [tool, arguments, what the result must show]
 function plan(tools) {

@@ -10,9 +10,11 @@ import { cases, madeUpMask, pem, tokens } from "./fixtures.mjs";
 
 const source = process.env.GUARD ?? fileURLToPath(new URL("../index.ts", import.meta.url));
 const guard = await import(pathToFileURL(source));
-const { checkCommand, checkToolCall, mask, maskDeep, withholdEnvLines } = guard;
+const { checkCommand, checkToolCall, mask, maskDeep, withholdLines } = guard;
 const all = cases();
 const MARKERS = /^(PI_HERDSMAN_|GC_)/;
+
+const WITHHELD = /secret guard: lines that look like secrets withheld from this search; the read tool shows/;
 
 // A stand-in for Pi: what the extension registers and what it emits.
 async function load(env = {}, file = source) {
@@ -137,12 +139,12 @@ test("withholds env lines from a folder-wide search, in every output format", as
   const builtin = "src/a.ts:3: const k = 1\n.env:1: TOKEN=abc\napp/.env.local-2- OTHER=def\n.env.example:1: TOKEN=";
   const grouped = "src/a.ts\n 3: k\n\nconfig/.env [modified]\n 1: TOKEN=abc\n 2- X=def\n\n.env.example\n 1: TOKEN=";
   const shell = "./.env:TOKEN=abc\n./.envrc:export T=def\n./.env:3\n./main.py:print";
-  for (const out of [builtin, grouped, shell].map((o) => withholdEnvLines(o))) {
+  for (const out of [builtin, grouped, shell].map((o) => withholdLines(o))) {
     assert.ok(!/abc|def/.test(out), out);
-    assert.match(out, /lines from env files withheld/);
+    assert.match(out, WITHHELD);
   }
-  assert.match(withholdEnvLines(builtin), /src\/a\.ts:3[\s\S]*\.env\.example:1/);
-  assert.match(withholdEnvLines(shell), /\.env:3\n\.\/main\.py:print/);
+  assert.match(withholdLines(builtin), /src\/a\.ts:3[\s\S]*\.env\.example:1/);
+  assert.match(withholdLines(shell), /\.env:3\n\.\/main\.py:print/);
 
   const g = await load();
   for (const [tool, input] of [["grep", { pattern: "T" }], ["bash", { command: "grep -rn T ." }]]) {
@@ -178,10 +180,16 @@ test("no output format of a real search gets an env password through", async () 
     `grep -r DB_ ${dir}/app`,
     "grep -r -h DB_ . | tr -d '\"'",
     "grep -r -h DB_ . | cut -c1-36",
+    "grep -h DB_ app/.[e]*",
+    "for f in .en*; do grep -h DB_ \"$f\"; done",
+    "grep -r --json DB_ . 2>/dev/null || grep -rn DB_ .",
+    "grep -r DB_ . | cat -n",
+    "grep -r -h DB_ . | sort | uniq -c",
+    "case x in x) grep -rh DB_ . ;; esac",
   ];
   try {
     sh("rg --version");
-    searches.push("rg --hidden --heading -n DB_ .", "rg --hidden -I DB_ .", "rg --hidden -o 'DB_.*' .");
+    searches.push("rg --hidden --heading -n DB_ .", "rg --hidden -I DB_ .", "rg --hidden -o 'DB_.*' .", "rg --hidden --json DB_ .", "rg --hidden --vimgrep DB_ .");
   } catch {
     // No rg here: the grep formats cover the same code.
   }
@@ -192,7 +200,7 @@ test("no output format of a real search gets an env password through", async () 
     assert.ok(out.includes(shown), `the search itself finds it: ${command}`);
     const patch = g.result("bash", { command }, text(out), { structuredContent: { output: out } });
     assert.ok(patch && !JSON.stringify(patch).includes(shown), `password gets through: ${command}`);
-    assert.match(patch.content[0].text, /lines from env files withheld/, command);
+    assert.match(patch.content[0].text, WITHHELD, command);
     assert.ok(patch.structuredContent, "codemode keeps its structured output");
   }
   assert.equal(g.result("bash", { command: "grep -rn DB_HOST ." }, text("./main.py:1:DB_HOST = 1\n")), undefined);
@@ -201,18 +209,115 @@ test("no output format of a real search gets an env password through", async () 
   fs.rmSync(dir, { recursive: true });
 });
 
-test("a folder too large to check says so, and near env files are still found first", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-"));
-  const password = `pw-${tokens().aws}`;
-  for (let i = 0; i < 5100; i++) fs.mkdirSync(path.join(dir, `a/${i}`), { recursive: true });
-  fs.mkdirSync(path.join(dir, "z"));
-  fs.writeFileSync(path.join(dir, "z/.env"), `DB_PASSWORD=${password}\n`);
+test("a search's secret-like lines go wherever they come from: the guard reads no file to know", async () => {
   const g = await load();
-  g.ctx.cwd = dir;
-  const patch = g.result("bash", { command: "grep -rh DB_ ." }, text(`DB_PASSWORD=${password}\n`));
-  assert.ok(!JSON.stringify(patch).includes(password));
-  assert.match(patch.content.at(-1).text, /too many folders/);
+  const value = `pw-${tokens().aws}`;
+  // Every way a search prefixes a line. No file of these names exists.
+  const hidden = [
+    `DB_PASSWORD=${value}`,
+    `  export DB_PASSWORD="${value}"`,
+    `conf/app.ini:DB_PASSWORD=${value}`,
+    `conf/app.ini:12:DB_PASSWORD=${value}`,
+    `conf/app.ini:12:1:DB_PASSWORD=${value}`,
+    `conf/app.ini-12-DB_PASSWORD=${value}`,
+    `./app.ini-DB_PASSWORD=${value}`,
+    `HEAD:app.ini:DB_PASSWORD=${value}`,
+    `app.ini\0DB_PASSWORD=${value}`,
+    `12:DB_PASSWORD=${value}`,
+    ` 12- DB_PASSWORD=${value}`,
+    `     3\tDB_PASSWORD=${value}`,
+    `\x1b[35mapp.ini\x1b[0m:\x1b[32mDB_PASSWORD\x1b[0m=${value}`,
+  ];
+  const kept = [
+    "src/a.py:3:DB_PASSWORD = os.environ['X']",
+    "src/a.ts:3:const API_KEY=base",
+    'package.json:9:  "build": "API_KEY=x vite build"',
+    "a.sh:4:if [ \"$TOKEN\" == 1 ]; then",
+    "a.sh:5:TOKEN=",
+    "a.sh:6:token=0",
+    "Makefile:2:\tcmake -DCMAKE_BUILD_TYPE=Release",
+    "docker run -e API_KEY=x image",
+    "x.md:1:set API_KEY=... in your shell",
+    "a.ts:1:if (KEY==B) {}",
+    // Names that say nothing of a secret. LOGIN is a known miss.
+    "a.sh:1:RETRIES=3",
+    "a.sh:2:W=/home/x/repo",
+    "a.sh:3:PWD=/home/x",
+    "a.sh:4:OLDPWD=/home/x",
+    `app.ini:5:LOGIN=${value}`,
+    "app.ini:6:DATABASE_URL=postgres://db:5432/app",
+  ];
+  for (const name of ["DB_PW", "ADMINPW", "DB_PWD", "PRIVATE_PEM", "GH_TOKEN", "API_KEY", "CLIENT_SECRET", "DB_PASS", "BASIC_AUTH", "CREDS", "SENTRY_DSN"])
+    hidden.push(`app.ini:1:${name}=${value}`);
+  for (const url of [`postgres://app:${value}@db/x`, `redis://:${value}@cache:6379`]) hidden.push(`app.ini:1:DATABASE_URL=${url}`);
+  for (const line of hidden) assert.ok(!withholdLines(line).includes(value), JSON.stringify(line));
+  for (const line of kept) assert.equal(withholdLines(line), line);
+  const patch = g.result("bash", { command: "grep -r x ." }, text([...kept, ...hidden].join("\n")));
+  assert.ok(!patch.content[0].text.includes(value));
+  assert.ok(g.records.some((r) => r.attributes["secret_guard.rule"] === "search-lines"));
+});
+
+test("only a search of a folder loses lines: output of a named file or a pipe stays", async () => {
+  const g = await load();
+  const out = text("API_KEY=abc123");
+  for (const command of [
+    "grep -rn x .",
+    "rg x",
+    "rg x src",
+    "git grep x",
+    "find . -type f -exec grep x {} +",
+    "ls | xargs grep x",
+    "grep x *",
+    "grep -h x \"$f\"",
+    "cd a && grep -R x",
+    "out=$(grep -r x .); echo \"$out\"",
+  ])
+    assert.ok(g.result("bash", { command }, out), `a folder search: ${command}`);
+  for (const command of [
+    "cat build.sh",
+    "grep x build.sh",
+    "grep -n -A3 x build.sh Makefile",
+    "cat build.sh | grep x",
+    "./build.sh | rg x",
+    "rg x < build.log",
+    "make 2>&1 | grep -E 'x|y'",
+  ])
+    assert.equal(g.result("bash", { command }, out), undefined, `not a folder search: ${command}`);
+});
+
+test("what the guard lets grep do with a process environment prints no value", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-"));
+  const token = tokens().github;
+  // What /proc/<pid>/environ looks like: entries ended by NUL.
+  fs.writeFileSync(path.join(dir, "environ"), `HOME=/x\0GH_TOKEN=${token}\0`);
+  for (const flags of ["", "-h", "-o", "-n", "-r", "-E"]) {
+    assert.equal(checkCommand(`grep ${flags} TOKEN /proc/1/environ`), null, flags);
+    const out = execFileSync("bash", ["-c", `grep ${flags} TOKEN environ 2>&1`], { cwd: dir, encoding: "utf8" });
+    assert.ok(!out.includes(token), `grep ${flags} printed the value`);
+  }
   fs.rmSync(dir, { recursive: true });
+});
+
+test("reading a command stays quick, however it is built", () => {
+  // A check runs before every command: a slow one stalls the agent.
+  for (const command of [
+    "echo " + "[[ ".repeat(40000),
+    "[[ a ]] ".repeat(20000),
+    "case x in " + " ".repeat(100000),
+    "case x in x);;" + "\n".repeat(100000),
+    "case x in x);; " + "a|".repeat(50000),
+    "echo case; " + "x; ".repeat(40000),
+    "echo " + "((".repeat(2000),
+  ]) {
+    const start = performance.now();
+    checkCommand(command);
+    assert.ok(performance.now() - start < 1000, `${command.slice(0, 20)}...: ${Math.round(performance.now() - start)} ms`);
+  }
+  for (const line of ["a.".repeat(100000) + "-X=1", "./".repeat(100000) + " X=1", "x:".repeat(100000) + "X=1", " ".repeat(100000) + "1 " + " ".repeat(100000) + "X=1", "1 ".repeat(100000) + "X=1"]) {
+    const start = performance.now();
+    withholdLines(line);
+    assert.ok(performance.now() - start < 1000, line.slice(0, 20));
+  }
 });
 
 test("colour codes do not hide a token", () => {
