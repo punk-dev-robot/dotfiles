@@ -227,6 +227,12 @@ test("a search's secret-like lines go wherever they come from: the guard reads n
     `Dockerfile:3:ENV API_KEY=${value}`,
     `a.sh:4:  local API_KEY=${value}`,
     `declare -x API_KEY="${value}"`,
+    // More than a reference: a default or text beside it can be the secret.
+    `API_KEY=\${X:-${value}}`,
+    `API_KEY=$X${value}`,
+    `API_KEY=\${X}${value}`,
+    `API_KEY="$X ${value}"`,
+    `API_KEY=${value}$X`,
     `app.ini:DB_PASSWORD=${value}\r`,
     `app.ini\0DB_PASSWORD=${value}`,
     `12:DB_PASSWORD=${value}`,
@@ -253,7 +259,15 @@ test("a search's secret-like lines go wherever they come from: the guard reads n
     `app.ini:5:LOGIN=${value}`,
     "app.ini:6:DATABASE_URL=postgres://db:5432/app",
     // A compose list item: a known miss.
+    "- DB_PASSWORD=secret",
     `compose.yml:7:      - DB_PASSWORD=${value}`,
+    // Only a reference to another variable: nothing secret to show.
+    "API_KEY=$X",
+    "API_KEY=${X}",
+    'API_KEY="$X"',
+    "API_KEY='${X}'",
+    'app.ini:7:DB_PASSWORD="${DB_PASSWORD}"',
+    "export GH_TOKEN=$GH_TOKEN  ",
   ];
   for (const name of ["DB_PW", "ADMINPW", "DB_PWD", "PRIVATE_PEM", "GH_TOKEN", "API_KEY", "CLIENT_SECRET", "DB_PASS", "BASIC_AUTH", "CREDS", "SENTRY_DSN"])
     hidden.push(`app.ini:1:${name}=${value}`);

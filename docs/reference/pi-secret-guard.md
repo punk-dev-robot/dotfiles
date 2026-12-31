@@ -34,7 +34,8 @@ not in the Gas City agents yet (own changes), not in Claude Code or Codex.
     the name holds `KEY`, `TOKEN`, `SECRET`, `PASS`, `AUTH`, `CRED`, `DSN` or
     `PRIVATE`, or ends in `PW` or `_PWD`, or the value is a URL with a password.
     The name must start the line, or follow only `# `, `ENV `, `local `,
-    `declare -x ` or `export `.
+    `declare -x ` or `export `. A value that is only `$NAME` or `${NAME}` is
+    shown.
 
   The guard reads no file for this. The whole output of such a command is
   filtered, also what its other commands print.
@@ -110,7 +111,7 @@ GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
 - In a search's output: **a list item such as `- DB_PASSWORD=x` in a compose
   file**, a `NAME=value` after anything else than the words listed above
   (`readonly NAME=value`, `docker run -e NAME=value`), or after a path with a
-  space but no `/`.
+  space but no `/`; and a password that looks like a reference (`$word`).
 - A quoted string holding `([[ ` and later `]]` can hide the command between them.
 - The other way round, `[[ $m =~ (dev|env) ]]` right after `{`, `else` or a
   `case` pattern is refused although it prints nothing.

@@ -918,11 +918,15 @@ const URL_PASSWORD = /:\/\/[^\s\/:@]*:[^\s\/@]+@/;
 // A path with a space in it counts when it has a `/`.
 const BEFORE_NAME = /^(?:\s*\d+\s+(?=\S))?(\S*[:\0-]|[^=:\0/]*\/[^=:\0]*[:\0])?\s*(?:\d+[:\t -]\s*)?(?:(?:#|ENV|local|declare\s+-x|export)\s+)*$/;
 
+// A value that is only `$NAME` or `${NAME}`, quoted or not, holds no secret.
+const REFERENCE = /^(["']?)\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})\1$/;
+
 // A secret-like `NAME=value` with an upper-case name, at the start of the line as
 // it was in the file.
 function isSecretAssignment(line: string): boolean {
   const eq = line.indexOf("=");
   if (eq < 1 || !/^[^\s=]/.test(line.slice(eq + 1, eq + 2))) return false;
+  if (REFERENCE.test(line.slice(eq + 1).trimEnd())) return false;
   const head = line.slice(0, eq);
   const name = /(?<![A-Za-z0-9_])[A-Z_][A-Z0-9_]*$/.exec(head);
   if (!name || !(SECRET_LINE_NAME.test(name[0]) || URL_PASSWORD.test(line.slice(eq + 1)))) return false;
