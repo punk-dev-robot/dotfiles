@@ -29,13 +29,20 @@ not in the Gas City agents yet (own changes), not in Claude Code or Codex.
   `git grep`, `find`/`xargs` with a grep, a grep over a glob or a variable, and
   the `grep`/`ffgrep` tools. It runs, and two kinds of line are withheld from its
   output, with a note that the `read` tool shows the file:
-  - lines under an env file's name;
+  - lines under an env file's name (but see the next two limits);
   - `NAME=value` lines (upper-case name) that look like a secret, from any file:
     the name holds `KEY`, `TOKEN`, `SECRET`, `PASS`, `AUTH`, `CRED`, `DSN` or
     `PRIVATE`, or ends in `PW` or `_PWD`, or the value is a URL with a password.
     The name must start the line, or follow only `# `, `ENV `, `local `,
     `declare -x ` or `export `. A value that is only `$NAME` or `${NAME}` is
     shown.
+
+  Two limits. A context line of `grep` without `-n` (`-A`, `-B`, `-C`:
+  `./.env-LOGIN=x`) is not tied to its file, so it counts like a line of any
+  file: an innocent name, or a value shaped like `$word`, is shown, even when it
+  is a real password. In `rg --json` output only secret-like lines are withheld,
+  whichever file they come from, and only `export ` may stand before the name:
+  `# NAME=`, `local NAME=` and the others are shown.
 
   The guard reads no file for this. The whole output of such a command is
   filtered, also what its other commands print.
@@ -112,7 +119,9 @@ GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
   file**, a `NAME=value` after anything else than the words listed above
   (`readonly NAME=value`, `docker run -e NAME=value`), or after a path with a
   space but no `/`; and a password that looks like a reference (`$word`).
-- A quoted string holding `([[ ` and later `]]` can hide the command between them.
+- A quoted string holding `[[ ` right after `(`, `;`, `&`, `|`, `!`, a new line,
+  `if`, `elif`, `while`, `until`, `then` or `do`, and later `]]`, can hide the
+  command between them: `echo '; [[ ' && env && echo ' ]]'` is allowed.
 - The other way round, `[[ $m =~ (dev|env) ]]` right after `{`, `else` or a
   `case` pattern is refused although it prints nothing.
 - A search whose later steps rewrite the `=`, or that prints only the values
