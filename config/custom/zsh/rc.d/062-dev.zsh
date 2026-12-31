@@ -58,9 +58,6 @@ complete -C aws_completer aws
 # Added by Cupcake installer
 export PATH="/Users/kuba.gaj/.cupcake/bin:$PATH"
 
-# Plain `eval`, not `znap eval`: that runs its command in a subshell, so shellenv's exports are lost.
-[[ -x /home/linuxbrew/.linuxbrew/bin/brew ]] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
-
 # mise: cd-hook for real bin paths + mise.toml [env]; shims (.zshenv) cover non-interactive.
 # Last PATH edit in rc.d on purpose: activation records $PATH, and its first precmd skips a
 # second `mise hook-env` (~15 ms) only when $PATH is unchanged since then.
