@@ -19,6 +19,9 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
  * Telemetry: every call emits `pi-otel:log` `pi.augment.fired` (hit=false too,
  * so hit rate is computable).
  *
+ * Inert while no `repowise_*` tool is active, so the one switch for Repowise is the
+ * server's `disabled` flag in mcp-adapter.json.
+ *
  * Deliberately NOT ported: the PreToolUse rewrite hook (pi-rtk-optimizer owns
  * command rewriting here) and `updatedToolOutput` replacement (additionalContext
  * only — replacement shapes are Claude-typed).
@@ -60,7 +63,8 @@ function dbg(msg: string) {
 	} catch {}
 }
 
-function repoWithIndex(cwd: string): string | null {
+function repoWithIndex(cwd: string, tools: string[]): string | null {
+	if (!tools.some((t) => t.startsWith("repowise_"))) return null;
 	let dir = cwd;
 	for (;;) {
 		if (existsSync(join(dir, ".repowise"))) return dir;
@@ -163,7 +167,7 @@ export default function (pi: ExtensionAPI) {
 		const sid = sessionId(ctx.sessionManager);
 		if (sessionStarted === sid) return;
 		sessionStarted = sid;
-		const root = repoWithIndex(ctx.cwd);
+		const root = repoWithIndex(ctx.cwd, pi.getActiveTools());
 		if (!root) return;
 		const context = await fire(
 			ctx.sessionManager,
@@ -184,7 +188,7 @@ export default function (pi: ExtensionAPI) {
 		dbg(`tool_result tool=${event.toolName} cwd=${ctx?.cwd}`);
 		const claudeTool = TOOL_MAP[event.toolName];
 		if (!claudeTool) return;
-		const root = repoWithIndex(ctx.cwd);
+		const root = repoWithIndex(ctx.cwd, pi.getActiveTools());
 		if (!root) return;
 
 		const input = (event.input ?? {}) as Record<string, unknown>;
