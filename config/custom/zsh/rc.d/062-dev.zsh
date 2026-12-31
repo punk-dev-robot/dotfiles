@@ -64,10 +64,7 @@ export PATH="/Users/kuba.gaj/.cupcake/bin:$PATH"
 # Not `znap eval`: `mise activate` output embeds a snapshot of the current $PATH and
 # __MISE_ORIG_PATH, so caching it replays a stale PATH (it also wiped the later
 # cargo/go/cupcake entries once moved here).
-znap eval mise "$(mise activate zsh)"
-
-
-znap eval brew "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
+eval "$(mise activate zsh)"
 
 # unalias git commit for gascity
 unalias gc
