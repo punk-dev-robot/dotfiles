@@ -31,6 +31,8 @@ async function load(env = {}, file = source) {
   });
   process.env = saved;
   const ctx = {
+    // An empty folder: a search test must never read env files of this machine.
+    cwd: fs.mkdtempSync(path.join(os.tmpdir(), "guard-cwd-")),
     sessionManager: { getSessionFile: () => "/s/2026_abc.jsonl", getSessionId: () => "abc" },
     ui: { setStatus: (k, v) => (status[k] = v), notify: () => {} },
   };
