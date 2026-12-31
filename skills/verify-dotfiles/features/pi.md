@@ -28,7 +28,7 @@ Owner's terminal session, then compare:
 
 ```bash
 for s in before after; do "$B" run "$S/$s" node /tmp/verify/probe.mjs out/pi; done
-diff "$S"/before/home/out/pi/summary.txt "$S"/after/home/out/pi/summary.txt
+diff <("$B" run "$S/before" cat out/pi/summary.txt) <("$B" run "$S/after" cat out/pi/summary.txt)
 ```
 
 - `pi exit: 0`, `rpc exit: 0`, and `first call:` with a size. A broken
@@ -36,12 +36,16 @@ diff "$S"/before/home/out/pi/summary.txt "$S"/after/home/out/pi/summary.txt
 - `tools`, `skills`, `extension commands`: exactly the ones you meant to add or
   remove differ. Name them in the evidence.
 - `first call: N bytes`: give before and after (about 4 bytes a token).
-- `out/pi/first-call.json` has the whole request: look for your steering text,
+- `out/pi/first-call.json` (read it with `box.sh run`) has the whole request: look for your steering text,
   `AGENTS.md` line or tool description in it.
 - A rule or extension that acts on a tool call: make the model call the shell,
   `"$B" run "$S/after" env PROBE_BASH='<command>' node /tmp/verify/probe.mjs out/x`,
   and read `requests.jsonl` (the second request has the result) or `otlp/`.
   `PROBE_PROMPT` sets what the user says.
+- Arguments after `<out>` go to Pi. Something that depends on which tools are on
+  needs a second run with `--tools read` (or the set it is about).
+- `probe: Pi started with something broken`: an extension did not load or
+  `settings.json` does not parse (Pi then goes on without your settings).
 
 **City agents** (when `GC_CITY` is set). Take their arguments from the city,
 read-only, and run them in this repo's clone:
@@ -50,9 +54,10 @@ read-only, and run them in this repo's clone:
 gc config show 2>/dev/null | python3 -c 'import sys,tomllib,shlex
 a=tomllib.loads(sys.stdin.read())["providers"]["pi"]["args_append"]
 i=a.index("--model"); del a[i:i+2]; print(shlex.join(a))' > "$S/city.args"
-for s in before after; do cp "$S/city.args" "$S/$s/home/"
+for s in before after; do "$B" run "$S/$s" bash -c 'cat >city.args' <"$S/city.args"
   "$B" run "$S/$s" bash -c 'eval "set -- $(cat ~/city.args)"; cd ~/dotfiles && node /tmp/verify/probe.mjs ~/out/city "$@"'
 done
+diff <("$B" run "$S/before" cat out/city/summary.txt) <("$B" run "$S/after" cat out/city/summary.txt)
 ```
 
 Run it with `GC_CITY` set, so the box sees the city's own extension files
@@ -71,7 +76,7 @@ Say whether the city's result changed; "no difference" is a result.
 - Both boxes install today's package versions; only pins stay fixed. If
   `pi-setup` ran days apart, make both again.
 - Pi can write to `settings.json` (in the box: the clone). Look at
-  `git -C "$S/after/tree" status` for a rewrite your change causes.
+  `"$B" run "$S/after" git -C dotfiles status` for a rewrite your change causes.
 - `pi-herdsman` agent definitions are templates: check them in the
   [render](dotter.md). Starting one is not covered; say so.
 - The terminal UI is not driven here. For a theme, key or widget change, start

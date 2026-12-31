@@ -15,12 +15,15 @@ local receiver.
 
 ## Driving it with box.sh and probe.mjs
 
-Preconditions: `"$B" pi-setup "$S/after"`, then a clone of the fork in the box,
-at the commit under test (from your fork worktree before it is pushed):
+Preconditions: `"$B" pi-setup "$S/after"`, then a copy of the fork in the box at
+the commit under test. `F` is your fork worktree (commit first); for a pushed
+commit, clone the public fork to `"$S/pi-otel-src"`, outside any box, and use
+that.
 
 ```bash
 F=<pi-otel tree>; C=<commit>
-git clone -q "$F" "$S/after/home/pi-otel" && git -C "$S/after/home/pi-otel" checkout -q "$C"
+git -C "$F" archive "$C" | "$B" run "$S/after" bash -c 'mkdir pi-otel && tar -x -C pi-otel &&
+  cd pi-otel && git init -q && git add -A && git -c user.name=box -c user.email=box@localhost commit -qm base'
 "$B" run --net "$S/after" bash -c 'cd ~/pi-otel && npm ci --no-audit --no-fund'
 "$B" run "$S/after" bash -c 'cd ~/pi-otel && npm test && git status --short'
 ```
@@ -37,7 +40,7 @@ Point Pi at that clone (skip this to check the pinned install as it is):
 End to end, with a made-up token and private key:
 
 ```bash
-cat > "$S/after/home/otel.sh" <<'EOF'
+"$B" run "$S/after" bash -c 'cat >otel.sh' <<'EOF'
 openssl genpkey -algorithm ed25519 -out ~/throwaway.pem 2>/dev/null
 token="pylf_v1_eu_$(openssl rand -hex 20)"
 PROBE_PROMPT="my token is $token" PROBE_BASH="cat ~/throwaway.pem" node /tmp/verify/probe.mjs out/otel | grep -E '^(pi exit|telemetry)'

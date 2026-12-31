@@ -30,7 +30,11 @@ done
 - `render-<p>/rendered/`: the rendered files. Check a template here: the values
   are filled in and no `{{` is left.
 - A new or moved file: `grep <name> "$S"/after/render-*/targets.txt` shows the
-  target you meant, on the machines you meant. Nothing means not deployed.
+  target you meant, on the machines you meant.
+- Nothing listed can still be deployed: a `recurse = false` entry in
+  `global.toml` (nvim, hammerspoon, karabiner, pi-lsp) is one link to a whole
+  folder. Then look for the file at its target:
+  `"$B" run "$S/after" ls -l .config/nvim/<path>` (after `render`).
 - **An empty diff is a result**, not a pass for the change: a symlinked file
   changed only its content. `git -C "$W" diff --stat "$BASE" HEAD` lists those;
   drive each with its page.

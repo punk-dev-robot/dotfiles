@@ -8,7 +8,7 @@ description: "Prove that a change to this dotfiles repo works before handing it 
 This repo is a live configuration. The owner's `~/dotfiles` is a checkout of it,
 and most deployed files are symlinks into that checkout: a merged change acts
 there as soon as it is pulled. So prove it in **the box**, a bubblewrap sandbox
-with an empty HOME ([box.sh](box.sh), Linux only), before it gets there.
+with an empty HOME ([box.sh](box.sh), Linux only; `--net` also needs `pasta`), before it gets there.
 
 ## Never
 
@@ -17,11 +17,17 @@ with an empty HOME ([box.sh](box.sh), Linux only), before it gets there.
 - Never edit, pull, commit or switch branches in `~/dotfiles` or
   `~/dev/dotfiles`. Work in your own worktree from `origin/main`.
 - Never read or print `.env*`, `.envrc`, `op` output, a token or the
-  environment. The box cannot see them; keep it that way (no extra `--bind`).
+  environment. The box sees no HOME, `/run`, `/var` or `/mnt` of this machine,
+  only the system (`/etc`, `/usr`, `/opt`); keep it that way (no extra `--bind`).
+- **A box that has run something is untrusted.** Outside it, never run git in
+  its `home/` or `tree/`, never redirect or copy into them, never read through
+  them: a planted git setting or link would act on the live machine. Use
+  `box.sh run` for all of it (feed files on stdin). `render-*/` lists are yours.
 - Never send telemetry to Logfire or any real backend, and never give the box a
   real credential. Keys and tokens for a check are made up inside the box.
-- `--net` is for installing only. With it the box reaches the machine's own
-  local services and the internet: never drive a session with `--net`.
+- `--net` is for installing only. With it the box reaches the internet and the
+  LAN (not this machine's own services), and install scripts of packages and of
+  the change run with it: never drive a session or the changed code with `--net`.
 - The repo is public: no internal names, addresses or local paths of others in
   files, evidence you publish, or the pull request.
 

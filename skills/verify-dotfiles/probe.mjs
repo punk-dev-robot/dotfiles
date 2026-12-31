@@ -161,6 +161,8 @@ const commands = rpc.stdout.split("\n").flatMap((line) => {
 const names = (source) => commands.filter((c) => c.source === source).map((c) => c.name).sort();
 
 const first = requests[0];
+// Pi goes on with a broken settings file, and exits 0.
+const broken = /Invalid settings file|Failed to load/.test(run.stderr + rpc.stderr);
 const lines = [`pi exit: ${run.code}`, `rpc exit: ${rpc.code}`];
 if (first) {
   fs.writeFileSync(path.join(out, "first-call.json"), JSON.stringify(first, null, 2));
@@ -184,4 +186,5 @@ lines.push(
 const summary = `${lines.join("\n")}\n`;
 fs.writeFileSync(path.join(out, "summary.txt"), summary);
 process.stdout.write(summary);
-process.exit(run.code === 0 && first ? 0 : 1);
+if (broken) console.error("probe: Pi started with something broken, see stderr above");
+process.exit(run.code === 0 && first && !broken ? 0 : 1);

@@ -9,8 +9,12 @@
 #                                     list the result in <box>/render-<profile>/
 #
 # Inside the box HOME has the real path but is <box>/home, the clone is
-# ~/dotfiles, the rest of /home, /run, /tmp and /mnt is empty, the environment is
-# new, and there is no network unless --net. Telemetry always points nowhere.
+# ~/dotfiles, the rest of /home, /run, /tmp, /var and /mnt is empty (/etc, /usr
+# and /opt can be read), the environment is new, and there is no network unless
+# --net: then the internet and the LAN through pasta, never this machine's own
+# services. Telemetry always points nowhere.
+# Once something has run in a box, its home and tree are untrusted: read and
+# write them only through `run`, never with git or a redirect from outside.
 set -euo pipefail
 
 die() { echo "box: $*" >&2; exit 2; }
@@ -29,12 +33,12 @@ run() {
   local d
   d="$(box_dir "$1")"
   shift
-  [ -d "$d/tree" ] || die "no box at $d (run new first)"
+  [ -d "$d/tree" ] && [ ! -L "$d/tree" ] || die "no box at $d (run new first)"
   mkdir -p "$d/home"
 
   local node="$HOME/.local/share/mise/installs/node/26/bin"
   local args=(--die-with-parent --new-session --unshare-all --ro-bind / /
-    --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run --tmpfs /var/tmp
+    --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run --tmpfs /var
     --tmpfs /root --tmpfs /home
     --bind "$d/home" "$HOME" --bind "$d/tree" "$HOME/dotfiles"
     --ro-bind "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" /tmp/verify)
@@ -47,11 +51,16 @@ run() {
     "$HOME/.local/share/tessl/versions" ${GC_CITY:+"$GC_CITY/assets"}; do
     [ ! -e "$p" ] || args+=(--ro-bind "$p" "$p")
   done
+  local wrap=()
   if [ -n "$net" ]; then
-    args+=(--share-net)
-    [ ! -d /run/systemd/resolve ] || args+=(--ro-bind /run/systemd/resolve /run/systemd/resolve)
+    # A network of its own: nothing on this machine's loopback or Unix sockets
+    # is reachable. --share-net below shares pasta's network, not the host's.
+    command -v pasta >/dev/null || die "--net needs pasta (package passt)"
+    echo "nameserver 10.255.255.1" >"$d/resolv.conf"
+    wrap=(pasta -q --config-net --no-map-gw --dns-forward 10.255.255.1 -t none -u none -T none -U none --)
+    args+=(--share-net --ro-bind "$d/resolv.conf" "$(readlink -m /etc/resolv.conf)")
   fi
-  bwrap "${args[@]}" --clearenv \
+  "${wrap[@]}" bwrap "${args[@]}" --clearenv \
     --setenv HOME "$HOME" --setenv USER "$(id -un)" \
     --setenv PATH "$node:$HOME/.local/bin:/usr/bin:/home/linuxbrew/.linuxbrew/bin" \
     --setenv TERM xterm-256color --setenv LANG C.UTF-8 --setenv XDG_RUNTIME_DIR /tmp \
@@ -65,32 +74,37 @@ new() {
   d="$(box_dir "$1")"
   rm -rf -- "$d"
   mkdir -p "$d/home"
-  git clone -q --no-checkout "$tree" "$d/tree"
+  # No hardlinks: the box can write its clone, and must not reach the source's
+  # objects. No hooks: the machine's own must not run on the tree under test.
+  git -c core.hooksPath=/dev/null clone -q --no-hardlinks --no-checkout "$tree" "$d/tree"
   # A ref of <tree> (origin/main, HEAD, a branch) is resolved there, not in the clone.
-  git -C "$d/tree" checkout -q --detach "$(git -C "$tree" rev-parse --verify "$ref^{commit}")"
+  git -c core.hooksPath=/dev/null -C "$d/tree" checkout -q --detach "$(git -C "$tree" rev-parse --verify "$ref^{commit}")"
 }
 
 render() {
   local d profile="$2" out
   d="$(box_dir "$1")"
-  [ -f "$d/tree/.dotter/$profile.toml" ] || die "no profile $profile"
+  case "$profile" in omarchy | kubas-mac) ;; *) die "no profile $profile" ;; esac
   out="$d/render-$profile"
   rm -rf -- "${d:?}/home" "${out:?}"
   mkdir -p "$d/home" "$out/rendered"
   # /etc targets go under ~/rootfs, as plain files of this user: nothing outside
-  # the box is written and dotter never asks for sudo.
-  sed -E 's#target = "/etc/#target = "~/rootfs/etc/#; s#, owner = "root"##' \
-    "$d/tree/.dotter/global.toml" >"$d/home/global.toml"
-  # The hooks call sudo, systemctl and another repo: they are switched off.
-  # The ~/.pi folder and link are what pre_deploy.sh would have made.
+  # the box is written and dotter never asks for sudo. The hooks call sudo,
+  # systemctl and another repo: they are switched off. The ~/.pi folder and link
+  # are what pre_deploy.sh would have made.
   # shellcheck disable=SC2016
   run "$d" bash -c '
+    set -e
+    sed -E "s#target = \"/etc/#target = \"~/rootfs/etc/#; s#, owner = \"root\"##" \
+      ~/dotfiles/.dotter/global.toml >~/global.toml
     mkdir -p ~/.pi ~/.config && ln -s "$HOME/.pi" ~/.config/pi
     cd ~/dotfiles && dotter -y -v -g ~/global.toml -l ".dotter/$1.toml" \
       --cache-file ~/.dotter-out/cache.toml --cache-directory ~/.dotter-out/cache \
       --pre-deploy /nonexistent --post-deploy /nonexistent deploy' _ "$profile" >"$out/dotter.log" 2>&1 ||
     { tail -n 20 "$out/dotter.log" >&2; die "dotter failed, see $out/dotter.log"; }
-  ! grep -E '\[(ERROR|WARN)\]' "$out/dotter.log" || die "dotter warned or failed, see $out/dotter.log"
+  # dotter writes "[ WARN]", with a space. An empty HOME always has no cache.
+  ! grep -E '\[ *(ERROR|WARN)\]' "$out/dotter.log" | grep -v 'Cache file not found' ||
+    die "dotter warned or failed, see $out/dotter.log"
 
   (
     cd "$d/home"

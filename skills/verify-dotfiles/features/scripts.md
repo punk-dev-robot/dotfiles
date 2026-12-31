@@ -20,8 +20,8 @@ Preconditions: `"$B" render "$S/after" omarchy` (and `before`), so that
 
 - **A tool:** call it in the box by the name a user types. Put stubs that log
   their arguments first in `PATH` for every program that would change something;
-  write the driver to `$S/after/home/drive.sh` and run
-  `"$B" run "$S/after" bash drive.sh`. Make each step it relies on fail once
+  put the driver in with `"$B" run "$S/after" bash -c 'cat >drive.sh' <<'EOF'`
+  and run `"$B" run "$S/after" bash drive.sh`. Make each step it relies on fail once
   (stub `exit 1`, missing file, no network) and check exit code, message and
   what was left behind. A script with a test: `tests/url-open.test.sh`, run as
   `"$B" run "$S/after" bash dotfiles/tests/url-open.test.sh`.

@@ -21,7 +21,7 @@ Preconditions: both boxes rendered for the machine in question.
 "$B" run "$S/after" node /tmp/verify/probe.mjs out/claude --claude
 ```
 
-`out/claude/summary.txt` lists exit code, first-call size, tools, skills and the
+`out/claude/summary.txt` (`"$B" run "$S/after" cat out/claude/summary.txt`) lists exit code, first-call size, tools, skills and the
 start hooks with their exit codes; compare with `before`. For a hook on a tool,
 run its command in the box and give it the JSON Claude would send on stdin, once
 to pass and once to block. A permission rule: `claude -p` in the box cannot
@@ -30,12 +30,13 @@ prove what the user is asked; say so.
 **Tessl** (the box needs no login; installing needs `--net`):
 
 ```bash
-"$B" run --net "$S/after" bash -c 'cd ~ && "$(ls -d ~/.local/share/tessl/versions/tessl-* | tail -n 1)" install --global --yes && ~/dotfiles/local/bin/tessl-cock-prefix'
-"$B" run "$S/after" bash -c 'ls ~/.agents/skills; git -C ~/dotfiles status --short'
+"$B" run --net "$S/after" bash -c 'cd ~ && "$(ls -d ~/.local/share/tessl/versions/tessl-* | tail -n 1)" install --global --yes'
+"$B" run "$S/after" dotfiles/local/bin/tessl-cock-prefix      # the changed script: no --net
+"$B" run "$S/after" bash -c 'ls ~/.agents/skills; grep -h "^name: cock-" ~/.agents/skills/*/SKILL.md; git -C ~/dotfiles status --short'
 ```
 
-Every skill you added is listed, none you removed, and Matt Pocock's carry
-`cock-`. Then count what Pi now sees: [pi](pi.md) (after `pi-setup`, install
+Every skill you added is listed (folders are `tessl__<name>`), none you removed,
+and Matt Pocock's have `name: cock-...` in their `SKILL.md`. Then count what Pi now sees: [pi](pi.md) (after `pi-setup`, install
 again, as `pi-setup` empties HOME). Read the text of a new or updated skill: it
 is instructions that agents will follow.
 
