@@ -2,84 +2,12 @@
   "$schema": "https://opencode.ai/config.json",
   // folded from omarchy's ~/.config/opencode/opencode.json (KUB-97). Global load order is
   // config.json → opencode.json → opencode.jsonc, deep-merged, so this file wins on conflicts.
+  // Vanilla: no MCP, plugins, commands or global instructions. Skills are denied because opencode
+  // also reads ~/.agents/skills (pi's) and ~/.claude/skills.
   "theme": "system",
   "autoupdate": false,
-  "instructions": ["~/.config/opencode/context-mode.md"],
-  "mcp": {
-    // agentgateway (KUB-18): key-auth upstreams multiplexed + OAuth bridges
-    "gateway": {
-      "enabled": true,
-      "type": "remote",
-      "url": "http://localhost:3000/mcp",
-    },
-    "logfire": {
-      "enabled": false,
-      "type": "remote",
-      "url": "http://localhost:3000/logfire",
-    },
-    "notion": {
-      "enabled": true,
-      "type": "remote",
-      "url": "http://localhost:3000/notion",
-    },
-    "newrelic": {
-      "enabled": false,
-      "type": "remote",
-      "url": "http://localhost:3000/newrelic",
-    },
-    "slack": {
-      "enabled": true,
-      "type": "remote",
-      "url": "http://localhost:3000/slack",
-    },
-    "tessl": {
-      "enabled": true,
-      "type": "local",
-      "command": ["tessl", "mcp", "start"],
-    },
-    "filesystem": {
-      "type": "local",
-      "command": [
-        "npx",
-        "-y",
-        "@modelcontextprotocol/server-filesystem",
-        "/Users/kuba.gaj/dotfiles",
-        "/Users/kuba.gaj/dev",
-        "/Users/kuba.gaj/Documents/notes",
-      ],
-    },
-    // merged from formerly-untracked ~/.config/opencode/opencode.json
-    "codebase-memory-mcp": {
-      "enabled": true,
-      "type": "local",
-      "command": ["/Users/kuba.gaj/.local/bin/codebase-memory-mcp"],
-    },
-    "workshop": {
-      "enabled": true,
-      "type": "local",
-      "command": ["/Users/kuba.gaj/.raindrop/bin/raindrop", "workshop", "mcp"],
-    },
-    "context-mode": {
-      "type": "local",
-      "command": [
-        "/home/kuba/.local/share/mise/installs/node/26.15.1/bin/node",
-        "/home/kuba/.local/share/mise/installs/node/26.15.1/lib/node_modules/context-mode/server.mjs",
-        "--agent",
-        "opencode"
-      ],
-      "enabled": true
-    },
-  },
-  "plugin": [
-    "context-mode",
-    "@plannotator/opencode@latest",
-    "./plugins/cmux-session.js",
-    "/home/kuba/.local/share/mise/installs/node/26.15.1/lib/node_modules/context-mode"
-  ],
-  "skills": {
-    "paths": ["/Users/kuba.gaj/.config/opencode/skills"],
-  },
   "permission": {
+    "skill": "deny",
     "bash": {
       "nx run deploy:*": "deny",
       "nx deploy:*": "deny",

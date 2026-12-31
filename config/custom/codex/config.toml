@@ -7,14 +7,6 @@ notify = [
   "turn-ended"
 ]
 
-[mcp_servers.tessl]
-command = "tessl"
-args = ["mcp", "start"]
-
-[mcp_servers.filesystem]
-command = "npx"
-args = ["-y", "@modelcontextprotocol/server-filesystem", "{{home_dir}}/dotfiles", "{{home_dir}}/dev", "{{home_dir}}/Documents/notes"]
-
 [mcp_servers.node_repl]
 args = []
 command = "{{chatgpt_resources}}/cua_node/bin/node_repl"
@@ -36,25 +28,6 @@ BROWSER_USE_CODEX_APP_VERSION = "{{codex_app_version}}"
 NODE_REPL_TRUSTED_SERVICES = '{"browser":"{{#if is_macos}}{{codex_browser_service_path}}{{else}}{{home_dir}}/.config/codex/plugins/cache/openai-bundled/browser/{{codex_app_version}}/scripts/browser-service.mjs{{/if}}"}'
 CODEX_CLI_PATH = "{{#if is_macos}}{{codex_cli_path}}{{else}}{{chatgpt_resources}}/codex{{/if}}"
 NODE_REPL_LAZY_TRUSTED_WORKER = "0"
-
-[mcp_servers.workshop]
-command = "{{home_dir}}/.raindrop/bin/raindrop"
-args = ["workshop", "mcp"]
-
-[mcp_servers.gateway]
-url = "http://localhost:3000/mcp"
-
-[mcp_servers.logfire]
-url = "http://localhost:3000/logfire"
-
-[mcp_servers.notion]
-url = "http://localhost:3000/notion"
-
-[mcp_servers.newrelic]
-url = "http://localhost:3000/newrelic"
-
-[mcp_servers.slack]
-url = "http://localhost:3000/slack"
 
 [projects."{{home_dir}}/swapc/window-shop-monorepo"]
 trust_level = "trusted"
@@ -91,15 +64,6 @@ source = "{{home_dir}}/.config/codex/.tmp/bundled-marketplaces/openai-bundled"
 [marketplaces.openai-primary-runtime]
 source_type = "local"
 source = "{{home_dir}}/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
-
-[hooks.state."{{home_dir}}/.config/codex/hooks.json:stop:0:0"]
-trusted_hash = "sha256:a69432c39471bacb24dbef7d59ef4a8ca451184d096b6588c41f7e70d825c011"
-
-[hooks.state."{{home_dir}}/dev/swapc/shopai/.codex/hooks.json:pre_tool_use:0:0"]
-trusted_hash = "sha256:9080e32b83e1cac643899f11433f5b9ea6a5c03cfdde013224c00150eb95eca8"
-
-[hooks.state."{{home_dir}}/dev/swapc/shopai/.codex/hooks.json:post_tool_use:0:0"]
-trusted_hash = "sha256:d129010a9a28e70c18ff4d6e66becfd1be79046483c5afdd518abfe4156286b6"
 
 [plugins."browser@openai-bundled"]
 enabled = true
@@ -138,3 +102,217 @@ enabled = true
 {{/if}}
 [shell_environment_policy.set]
 NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "14e425736668bf21b5b39f2cc022ee8684728617fb5c49f35533c2e349f47193,6d25aa7656feac858f3a3bdaea5bcbab0dbfd426c9de8e6931ce90c399ee8e4f"
+
+# Vanilla Codex: pi's ~/.agents/skills is read by Codex too; switch each one off. Codex can't switch off a
+# whole folder (only skills.enabled = false, which also drops the built-in plugin skills). New skills there show up until listed.
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/agent-browser/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/agentic-system-audit/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/ctx-doctor/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/ctx-stats/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/ctx-upgrade/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/diagram/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/gh-stack/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/herdr/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/omarchy/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/omarchy-contribute/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/omarchy-diagnose-crash/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/omarchy-make-app/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/omarchy-make-game/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/omarchy-make-plugin/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/omarchy-make-theme/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/plannotator/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/plannotator-annotate/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/plannotator-inbox/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/plannotator-last/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/plannotator-review/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/simplification-audit/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/skill-creator/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/terminal-browser/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__bro/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__codebase-design/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__create-verification-skill/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__diagnosing-bugs/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__domain-modeling/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__grilling/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__grill-me/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__grill-with-docs/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__how/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__improve-codebase-architecture/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__loop-me/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__maintain-verification-skill/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__pr/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__prototype/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__research/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__retro/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__setup-matt-pocock-skills/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__tdd/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__teach/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__technical-writing/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__to-questionnaire/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__to-spec/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__to-tickets/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__triage/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__unslop/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__wayfinder/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__why/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__wizard/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/tessl__writing-for-agents/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "{{home_dir}}/.agents/skills/writing-tests/SKILL.md"
+enabled = false

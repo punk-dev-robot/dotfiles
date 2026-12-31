@@ -13,6 +13,8 @@ Vocabulary (harness, context file, global/project context, steering, enforcement
 | codex | `$CODEX_HOME/AGENTS.md` (`~/.config/codex/`) | git-root → cwd, top-down | ~32KB cap; `AGENTS.override.md`; `@include` believed unsupported. Not validated by us |
 | opencode | `~/.config/opencode/AGENTS.md` | walk up, falls back to `CLAUDE.md`; plus `instructions` in `opencode.json` | not validated by us |
 
+Claude Code, codex and opencode run vanilla: their global slot is left empty (ADR 0005).
+
 No spec defines a harness-neutral global slot (agents.md covers project walk-up only).
 `~/AGENTS.md` would work for walk-up harnesses but pollutes home and double-loads with pi's global — rejected.
 
@@ -29,10 +31,7 @@ No spec defines a harness-neutral global slot (agents.md covers project walk-up 
 
 ```
 config/shared/punk/AGENTS.md          global context (SSOT) → ~/.config/punk/AGENTS.md
-config/custom/pi/agent/AGENTS.md   ─┐
-config/shared/claude/CLAUDE.md      ├─ git symlinks → ../punk/AGENTS.md; dotter deploys them as-is
-config/shared/codex/AGENTS.md       │  (2-hop readlink, verified fine for pi)
-config/shared/opencode/AGENTS.md   ─┘
+config/custom/pi/agent/AGENTS.md      git symlink → ../punk/AGENTS.md; dotter deploys it as-is (2-hop readlink, verified fine for pi)
 config/custom/pi/agent/steering/*.md      pi-only steering rules (punk-steering ext, KUB-164): tool-gated briefings + preconditions, frontmatter schema: specs/punk-steering-v1.md
 config/custom/agents/skills/punk-resume/manager-mode.md   manager mode, loads with the skill
 <repo>/AGENTS.md                      project context; <repo>/CLAUDE.md = `@AGENTS.md` shim
@@ -70,7 +69,8 @@ APPEND_SYSTEM.md into steering rules: a full-tool main session still gets ~7.4KB
   dirs, ignores `CLAUDE_CONFIG_DIR`/`CODEX_HOME`. Harnesses never read them. `~/.claude`, `~/.codex` are
   runtime state, not context files: left alone. `RULES.md` aggregates plugin *rules*; we have none → boilerplate.
 - Tessl skills land in `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`; Claude reads
-  `~/.config/claude/skills` (doesn't exist) → tessl skills invisible to Claude. Claude out of scope.
+  `~/.config/claude/skills` (doesn't exist) → tessl skills invisible to Claude. codex and opencode do read
+  `~/.agents/skills`; their configs switch those skills off (ADR 0005).
 - Double-load: pi core does **not** realpath-dedup. cwd under `config/shared/punk/` loaded the SSOT twice (walk-up +
   global symlink). Fixed by `config/shared/punk/AGENTS.override.md` (pi loads it instead of `AGENTS.md` there).
 - Running pi inside `config/shared/punk/` makes repowise create a `.repowise/` there (gitignored; delete it).

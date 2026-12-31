@@ -1,6 +1,5 @@
 {
   "cleanupPeriodDays": 31,
-  "skillListingBudgetFraction": 0.02,
   "env": {
     "BASH_MAX_OUTPUT_LENGTH": "10000",
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50",
@@ -119,165 +118,6 @@
     ],
     "skipDengerousModePermissionPrompt": true
   },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.config/claude/hooks/bash-ban-raw-tools.sh"
-          },
-          {
-            "type": "command",
-            "command": "rtk hook claude"
-          }
-        ]
-      },
-      {
-        "matcher": "WebSearch|WebFetch",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.config/claude/hooks/prefer-web-tools.py"
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.config/claude/hooks/context-mode-cache-heal.mjs"
-          }
-        ]
-      },
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/Users/kuba.gaj/.config/claude/hooks/herdr-agent-state.sh' session",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "startup|resume|clear",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -x '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment' ]; then exec '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment'; elif command -v repowise-augment >/dev/null 2>&1; then exec repowise-augment; fi",
-            "timeout": 10,
-            "statusMessage": "Loading repowise context..."
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Grep|Glob|Read|Edit|Write|mcp__.*[Rr]epowise.*__.*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -x '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment' ]; then exec '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment'; elif command -v repowise-augment >/dev/null 2>&1; then exec repowise-augment; fi",
-            "timeout": 10,
-            "statusMessage": "Checking codebase context..."
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "input=$(cat); case \"$input\" in *\"git commit\"*|*\"git pull\"*|*\"git merge\"*|*\"git rebase\"*|*\"git cherry-pick\"*) if [ -x '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment' ]; then printf \"%s\" \"$input\" | '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment'; elif command -v repowise-augment >/dev/null 2>&1; then printf \"%s\" \"$input\" | repowise-augment; fi;; esac",
-            "timeout": 10,
-            "statusMessage": "Checking for a decision to record..."
-          }
-        ]
-      }
-    ],
-    "PostToolUseFailure": [
-      {
-        "matcher": "Read|Edit|Write|Grep|Glob|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -x '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment' ]; then exec '{{home_dir}}/.local/share/uv/tools/repowise/bin/repowise-augment'; elif command -v repowise-augment >/dev/null 2>&1; then exec repowise-augment; fi",
-            "timeout": 10,
-            "statusMessage": "Checking codebase context..."
-          }
-        ]
-      }
-    ]
-  },
-  "statusLine": {
-    "type": "command",
-    "command": "ccline"
-  },
-  "enabledPlugins": {
-    "caveman@caveman": true,
-    "claude-notifications-go@claude-notifications-go": true,
-    "context-mode@context-mode": true,
-    "linear-cli@linear-cli": true,
-    "logfire-session-capture@pydantic-claude-code-logfire-plugin": false,
-    "plannotator@plannotator": true,
-    "security-guidance@claude-plugins-official": true,
-    "claude-obsidian@agricidaniel-claude-obsidian": true,
-    "plannotator-run@plannotator": true
-  },
-  "extraKnownMarketplaces": {
-    "caveman": {
-      "source": {
-        "source": "github",
-        "repo": "JuliusBrussee/caveman"
-      },
-      "autoUpdate": true
-    },
-    "claude-notifications-go": {
-      "source": {
-        "source": "github",
-        "repo": "777genius/claude-notifications-go"
-      },
-      "autoUpdate": true
-    },
-    "context-mode": {
-      "source": {
-        "source": "github",
-        "repo": "mksglu/context-mode"
-      },
-      "autoUpdate": true
-    },
-    "linear-cli": {
-      "source": {
-        "source": "github",
-        "repo": "schpet/linear-cli"
-      },
-      "autoUpdate": true
-    },
-    "plannotator": {
-      "source": {
-        "source": "github",
-        "repo": "backnotprop/plannotator"
-      },
-      "autoUpdate": true
-    },
-    "pydantic-claude-code-logfire-plugin": {
-      "source": {
-        "source": "github",
-        "repo": "pydantic/claude-code-logfire-plugin"
-      },
-      "autoUpdate": true
-    },
-    "agricidaniel-claude-obsidian": {
-      "source": {
-        "source": "github",
-        "repo": "AgriciDaniel/claude-obsidian"
-      }
-    }
-  },
   "otelHeadersHelper": "/Users/kuba.gaj/dotfiles/local/bin/claude-otel-headers",
   "effortLevel": "high",
   "advisorModel": "opus",
@@ -290,5 +130,6 @@
   "teammateMode": "auto",
   "awaySummaryEnable": true,
   "permissionMode": "auto",
-  "respectGitIgnore": false
+  "respectGitIgnore": false,
+  "hooks": {"SessionStart":[{"matcher":"^(startup|resume|clear|compact|fork)$","hooks":[{"type":"command","command":"bash '{{home_dir}}/.config/claude/hooks/herdr-agent-state.sh' session","timeout":10}]}]}
 }
