@@ -1,0 +1,20 @@
+# Homelab cluster in k9s. A template in dotter: k9s rewrites this file (last view,
+# namespace) and keeps the values below.
+k9s:
+  cluster: homelab
+  # This context can only view. To change things: k9lab --write (context admin@homelab)
+  readOnly: true
+  namespace:
+    active: all
+    # Keys 1-5 stay these (0 = all); otherwise each visited namespace moves in.
+    lockFavorites: true
+    favorites:
+      - argocd
+      - longhorn-system
+      - monitoring
+      - traefik
+      - kube-system
+  view:
+    active: pods
+  featureGates:
+    nodeShell: false

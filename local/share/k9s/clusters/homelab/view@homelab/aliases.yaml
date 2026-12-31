@@ -1,0 +1,4 @@
+# Extra k9s aliases, only in the homelab cluster.
+aliases:
+  argo: argoproj.io/v1alpha1/applications
+  vol: longhorn.io/v1beta2/volumes
