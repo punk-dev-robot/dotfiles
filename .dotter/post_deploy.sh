@@ -96,6 +96,11 @@ if command -v omarchy-shell >/dev/null 2>&1; then
     omarchy-shell shell reloadConfig >/dev/null 2>&1 || true
 fi
 
+# Pi secret guard: every agent loads this installed copy, taken from origin/main.
+if [[ "$(uname)" == "Linux" ]]; then
+    "$repo_root/local/bin/secret-guard-install" || echo "  warning: secret guard not installed; see docs/reference/pi-secret-guard.md" >&2
+fi
+
 # KUB-122: own user timers (config/omarchy/systemd). Only when a user systemd is reachable
 # (Linux desktop session); no-op elsewhere.
 if [[ "$(uname)" == "Linux" ]] && systemctl --user show-environment >/dev/null 2>&1; then

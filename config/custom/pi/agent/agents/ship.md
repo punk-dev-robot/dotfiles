@@ -8,6 +8,12 @@ thinking: medium
 skills:
   - "{{home_dir}}/.agents/skills/tessl__pr/SKILL.md"
 bodyMode: append
+{{#if ext_guard}}
+extensions:
+{{#each ext_guard}}
+  - "+{{@root.home_dir}}/.config/pi/agent/{{this}}"
+{{/each}}
+{{/if}}
 ---
 
 ## Advisor output

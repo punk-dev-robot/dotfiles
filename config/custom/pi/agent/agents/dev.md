@@ -26,6 +26,9 @@ extensions:
 {{#each ext_context_events}}
   - "{{@root.home_dir}}/.config/pi/agent/{{this}}"
 {{/each}}
+{{#each ext_guard}}
+  - "{{@root.home_dir}}/.config/pi/agent/{{this}}"
+{{/each}}
 ---
 
 You implement one delegated task in the current worktree. You are not the planner and

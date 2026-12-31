@@ -64,6 +64,27 @@ Run it with `GC_CITY` set, so the box sees the city's own extension files
 (read-only). Other roles: replace `"pi"` by `pi-scout`, `pi-planner`, and so on.
 Say whether the city's result changed; "no difference" is a result.
 
+## Secret guard
+
+Before every merge that changes `config/custom/pi-secret-guard`, after
+`pi-setup` in the `after` box:
+
+```bash
+"$B" run "$S/after" bash -c 'cd ~/dotfiles && node --test config/custom/pi-secret-guard/test/*.test.mjs'
+"$B" run "$S/after" bash -c 'PROBE_HOME=$HOME PROBE_NEED=bash,read,edit node ~/dotfiles/config/custom/pi-secret-guard/test/real-pi.mjs --'
+```
+
+- `PASS`, and `0 made-up values` in model requests, session file and telemetry.
+  The arguments after `--` are Pi's: none means the box's own config, which is
+  the owner's session once the installed copy is there
+  (`git -C ~/dotfiles show HEAD:config/custom/pi-secret-guard/index.ts >
+  ~/.config/pi/agent/secret-guard/index.ts`, after `mkdir -p`). A helper: the
+  `-e` list of its rendered definition, `PROBE_ENV` with
+  `PI_HERDSMAN_AGENT_DEFINITION`.
+- A missing or broken installed file must end Pi with exit 1 and the file's
+  name; `pi -ne` must start.
+- See it fail: the same run in the `before` box reports the made-up values.
+
 ## Gotchas
 
 - `MCP: Failed to connect` lines are expected: no network, no servers, no

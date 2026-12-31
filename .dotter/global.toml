@@ -150,6 +150,9 @@ final_report = "Your final message is the complete report: restate every result,
 [macos]
 depends = ["base"]
 
+[macos.variables]
+ext_guard = [] # the Mac has no secret guard yet (own ticket)
+
 [macos.files]
 "config/mac" = "~/.config"
 "config/custom/karabiner" = { target = "~/.config/karabiner", type = "symbolic", recurse = false }
@@ -164,7 +167,15 @@ depends = ["base"]
 [omarchy]
 depends = ["base"]
 
+# The installed secret guard (docs/reference/pi-secret-guard.md), for every pi-herdsman definition. Here and in
+# [macos.variables], not in .dotter/omarchy.toml: a machine's local.toml replaces that file.
+[omarchy.variables]
+ext_guard = ["secret-guard/index.ts"]
+
 [omarchy.files]
+# Secret guard: the loader makes Kuba's own Pi load the installed copy, and stop if it cannot.
+# post_deploy installs that copy from origin/main (local/bin/secret-guard-install).
+"config/custom/pi-secret-guard/load.ts" = "~/.config/pi/agent/extensions/secret-guard.ts"
 # KUB-79: agentgateway as a systemd user unit. config.yaml is a template (work routes are mac-only).
 "config/custom/agentgateway/config.yaml" = { target = "~/.config/agentgateway/config.yaml", type = "template" }
 "config/omarchy/systemd/agentgateway.service" = "~/.config/systemd/user/agentgateway.service"
