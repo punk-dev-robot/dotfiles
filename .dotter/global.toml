@@ -143,7 +143,8 @@ ext_base = [
 ext_web = ["npm/node_modules/pi-web-access/dist/index.js"]
 ext_ponytail = ["npm/node_modules/@dietrichgebert/ponytail/pi-extension/index.js"]
 ext_context_events = ["extensions/context-events.ts"]
-# The installed secret guard (docs/reference/pi-secret-guard.md). PC only for now: omarchy.toml sets it.
+# The installed secret guard (docs/reference/pi-secret-guard.md), for every pi-herdsman definition. Empty
+# except on the PC: [omarchy.variables] below. Not in .dotter/omarchy.toml: a local.toml replaces that file.
 ext_guard = []
 # Appended to every worker body: steers and follow-ups must not truncate the report the owner receives.
 final_report = "Your final message is the complete report: restate every result, PR link, command output and open issue, even after steers or follow-ups. Only the final message reaches your owner."
@@ -165,6 +166,9 @@ depends = ["base"]
 # ─── Omarchy = base + reviewed desktop overrides (per-file, listed under [omarchy.files]). ───
 [omarchy]
 depends = ["base"]
+
+[omarchy.variables]
+ext_guard = ["secret-guard/index.ts"]
 
 [omarchy.files]
 # Secret guard: the loader makes Kuba's own Pi load the installed copy, and stop if it cannot.

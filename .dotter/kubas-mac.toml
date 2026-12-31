@@ -15,5 +15,4 @@ codex_app_version = "26.1204.51411" # Recheck the bundle paths when ChatGPT upda
 codex_cli_path = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
 # Resolve the bundled @oai/browser-desktop service inside node_repl's existing trusted code root.
 codex_browser_service_path = "/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules/@oai/browser-desktop/scripts/browser-service.mjs"
-ext_guard = [] # the Mac has no secret guard yet (own ticket)
 ghostty_font_size = 18
