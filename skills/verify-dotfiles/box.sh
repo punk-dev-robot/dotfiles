@@ -41,6 +41,7 @@ run() {
     --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run --tmpfs /var
     --tmpfs /root --tmpfs /home
     --bind "$d/home" "$HOME" --bind "$d/tree" "$HOME/dotfiles"
+    --ro-bind "$d/tree/.git" "$HOME/dotfiles/.git"
     --ro-bind "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" /tmp/verify)
   local p
   for p in /mnt /media /srv; do

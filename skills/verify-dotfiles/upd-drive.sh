@@ -16,7 +16,7 @@ script="$HOME/.local/bin/update-system.zsh"
 [ -e "$script" ] || { echo "upd-drive: no $script (render omarchy first)" >&2; exit 2; }
 
 # The stub writes through the link into the box's clone: start from the commit.
-git -C "$HOME/dotfiles" checkout -q HEAD -- config/custom/tessl/tessl.json
+git -C "$HOME/dotfiles" show HEAD:config/custom/tessl/tessl.json >"$HOME/dotfiles/config/custom/tessl/tessl.json"
 stubs="$HOME/stubs"
 rm -rf "$stubs" "$HOME/.agents/skills/tessl__demo" "$HOME/calls.log"
 mkdir -p "$stubs" "$HOME/.agents/skills/tessl__demo"

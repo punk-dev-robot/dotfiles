@@ -52,11 +52,14 @@ Two boxes, without and with the change:
 
 `box.sh` and its helpers come from your worktree (the box shows them at
 `/tmp/verify`); the files under test are the clone at `~/dotfiles` in the box.
+Its files can be changed there, its `.git` cannot: undo a trial break with
+`git -C ~/dotfiles show HEAD:<file> > ~/dotfiles/<file>`.
 If `origin/main` has no `skills/verify-dotfiles` yet, use the branch that adds it.
 
 ## Doctor
 
 ```bash
+"$W"/skills/verify-dotfiles/box-test.sh             # the box still holds
 git -C "${W:?}" status --porcelain                  # empty
 git -C "$W" log --oneline "${BASE:?}"..HEAD         # your commits only
 "$B" run "${S:?}/after" bash -c 'ls ~; git -C ~/dotfiles log --oneline -1; getent hosts github.com || echo "no network: good"'
@@ -121,6 +124,9 @@ there before you delete.
 
 ## Helpers
 
+- [box-test.sh](box-test.sh): proves on a throwaway repo that a box cannot reach
+  the source's git objects or plant a git setting in its clone. Run it after any
+  change to `box.sh`.
 - [box.sh](box.sh): `new <box> <tree> <ref>`, `run [--net] <box> <cmd...>`,
   `render <box> omarchy|kubas-mac`, `pi-setup <box>`. Boxes are
   `~/dev/scratch/verify-*` only. `render` empties the box's HOME.
