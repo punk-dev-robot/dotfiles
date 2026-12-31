@@ -1,18 +1,6 @@
-# ~/.config/k9s/config.yaml, for k9s 0.51. Only what differs from k9s's defaults;
-# all options: https://k9scli.io/topics/config/
+# ~/.config/k9s/config.yaml: only what differs from the defaults of k9s 0.51.
+# All options: https://k9scli.io/topics/config/
 # Settings of one cluster: ~/.local/share/k9s/clusters/<cluster>/<context>/config.yaml
 k9s:
   ui:
     skin: catppuccin-mocha
-  logger:
-    # Open logs with the last 5 minutes. Default -1 (tail only).
-    sinceSeconds: 300
-  # k9s's own defaults, but without this block k9s has no shell pod at all.
-  # Used only where a cluster's nodeShell feature gate is on.
-  shellPod:
-    image: busybox:1.37.0
-    namespace: default
-    limits:
-      cpu: 100m
-      memory: 100Mi
-    tty: true
