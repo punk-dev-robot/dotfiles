@@ -15,9 +15,13 @@
       ]
     },
     "npm:pi-mcp-adapter",
-    "npm:pi-advisor-flow",
+    {
+      "autoload": false,
+      "source": "npm:pi-advisor-flow"
+    },
     "npm:pi-web-access",
     {
+      "autoload": false,
       "source": "npm:context-mode",
       "skills": [
         "+skills/context-mode/SKILL.md"
