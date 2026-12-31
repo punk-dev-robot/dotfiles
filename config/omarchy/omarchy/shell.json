@@ -46,7 +46,9 @@
           "id": "io.github.tyrichards.tray"
         },
         {
-          "id": "io.github.x3me.nexthop"
+          "id": "io.github.x3me.nexthop",
+          "settingsCarried": true,
+          "defaultsFor": "0.1.98"
         },
         {
           "id": "zeru.portwatch"
@@ -56,7 +58,8 @@
           "id": "harshith.system-monitor"
         },
         {
-          "id": "robzolkos.github"
+          "id": "robzolkos.github",
+          "linkBehavior": "Browser tab"
         },
         {
           "id": "jankeesvw.notification-center"
