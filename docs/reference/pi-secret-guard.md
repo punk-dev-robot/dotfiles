@@ -108,6 +108,9 @@ GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
   lower-case name (`password=`), or in another form (`name: value`, JSON).
 - A search whose later steps rewrite the `=`, or that prints only the values
   (`grep -o`, `cut -d= -f2`).
+- A loop that reads an env file through a redirect and prints it
+  (`while read -r l; do echo "$l"; done < .env`).
+- What a search wrote into a file and a later command shows.
 - A search inside `bash -c`, or by a program that is not `grep`, `rg`, `ag` or
   `git grep`.
 - `grep '^PREFIX'` on `/proc/*/environ` also shows a secret variable that starts

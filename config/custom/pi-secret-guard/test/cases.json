@@ -1,6 +1,8 @@
 {
   "comment": "What the secret guard refuses and lets through. {{mask}} is replaced by a mask built at run time.",
   "refused": [
+    ["env-file", "cat .env\"E\n$((("],
+    ["env-file", "echo \" [[ \" && cat .env && echo \" ]]\""],
     ["env-file", "grep -r --exclude='.env*' KEY < .env"],
     ["env-file", "rg -g '!.env*' KEY .env"],
     ["env-file", "grep -r --exclude='*.md' KEY .env"],

@@ -222,6 +222,7 @@ test("a search's secret-like lines go wherever they come from: the guard reads n
     `conf/app.ini-12-DB_PASSWORD=${value}`,
     `./app.ini-DB_PASSWORD=${value}`,
     `HEAD:app.ini:DB_PASSWORD=${value}`,
+    `my notes/app.ini:12:DB_PASSWORD=${value}`,
     `app.ini\0DB_PASSWORD=${value}`,
     `12:DB_PASSWORD=${value}`,
     ` 12- DB_PASSWORD=${value}`,
@@ -269,6 +270,7 @@ test("only a search of a folder loses lines: output of a named file or a pipe st
     "ls | xargs grep x",
     "grep x *",
     "grep -h x \"$f\"",
+    "grep -h x {a,b}/c",
     "cd a && grep -R x",
     "out=$(grep -r x .); echo \"$out\"",
   ])
@@ -308,6 +310,7 @@ test("reading a command stays quick, however it is built", () => {
     "case x in x);; " + "a|".repeat(50000),
     "echo case; " + "x; ".repeat(40000),
     "echo " + "((".repeat(2000),
+    "x" + " ".repeat(100000) + "[[ a",
   ]) {
     const start = performance.now();
     checkCommand(command);

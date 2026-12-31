@@ -446,7 +446,8 @@ const CASE_PATTERN = new RegExp(
   String.raw`(\bcase[ \t]+(?:"[^"\n]*"|[^\s;&|()"]+)[ \t]+in(?=\s)|;;&?|;&)((?:\s|#[^\n]*\n)*)(?!esac\b)(?:\([ \t]*)?${PATTERN}(?:[ \t]*\|[ \t]*${PATTERN})*[ \t]*\)`,
   "g",
 );
-const TEST = /(?<![^\s;(!])\[\[[ \t](?:[^\n[\]$`;]|\[(?!\[)|\](?!\])|\$(?!\())*\]\]/g;
+// Only where a command can start: `[[` in the middle of one is mere text.
+const TEST = /\[\[(?<=(?:^|[\n;(!&|]|\b(?:if|elif|while|until|then|do)[ \t])[ \t]*\[\[)[ \t](?:[^\n[\]$`;]|\[(?!\[)|\](?!\])|\$(?!\())*\]\]/g;
 
 // The ways to read a command: as the shell would, as far as the parser knows it,
 // and, when it met a shape it does not fully understand, every piece of the text
@@ -655,7 +656,7 @@ const envFileHint = (path: string) =>
   `names only: grep -oE '^(export )?[A-Z_][A-Z0-9_]*=' ${quote(path)} ; a count or hash: wc -l ${quote(path)} or sha256sum ${quote(path)}`;
 // Variables and globs in the path must still work in the suggested command.
 const quote = (s: string): string =>
-  s.includes("$()") ? quote(s.replace(/^.*\$\(\)/, "<folder>")) : /^[\w./~*?-]+$/.test(s) ? s : /^[\w./~${}-]+$/.test(s) ? `"${s}"` : `'${s.replaceAll("'", `'\\''`)}'`;
+  s.includes("$()") ? quote(s.replace(/^[\s\S]*\$\(\)/, "<folder>")) : /^[\w./~*?-]+$/.test(s) ? s : /^[\w./~${}-]+$/.test(s) ? `"${s}"` : `'${s.replaceAll("'", `'\\''`)}'`;
 const envFile = (program: string, path: string): Finding => ({ rule: "env-file", program, hint: envFileHint(path) });
 const envDump = (program: string): Finding => ({ rule: "env-dump", program, hint: "names only: compgen -e" });
 const secretVar = (program: string, name: string): Finding => ({
@@ -912,7 +913,8 @@ const URL_PASSWORD = /:\/\/[^\s\/:@]*:[^\s\/@]+@/;
 // What a search tool may put before the line it found: `path:`, `path:12:`,
 // `rev:path:`, `path\0`, `12:`, `12-`, `path-12-`, `./path-`, and a number from
 // `cat -n` or `uniq -c` before all of that.
-const BEFORE_NAME = /^(?:\s*\d+\s+(?=\S))?(\S*[:\0-])?\s*(?:\d+[:\t -]\s*)?(?:export\s+)?$/;
+// A path with a space in it counts when it has a `/`.
+const BEFORE_NAME = /^(?:\s*\d+\s+(?=\S))?(\S*[:\0-]|[^=:\0/]*\/[^=:\0]*[:\0])?\s*(?:\d+[:\t -]\s*)?(?:export\s+)?$/;
 
 // A secret-like `NAME=value` with an upper-case name, at the start of the line as
 // it was in the file.
@@ -966,7 +968,7 @@ function searchesFolder(cmd: Cmd, fed: boolean): boolean {
   const { flags, values, operands } = split(args, valuedFor(name));
   const files = values.some(([o]) => /^(-e|-f|--regexp|--file)$/.test(o)) ? operands : operands.slice(1);
   // A glob, a variable or a substitution: files the command does not name.
-  if (files.some((f) => /[*?[$]/.test(f))) return true;
+  if (files.some((f) => /[*?[{$]/.test(f))) return true;
   if (name === "rg" || name === "ag") return files.length > 0 || !fed;
   return flags.some((f) => /^-[a-zA-Z]*[rR]|^--(dereference-)?recursive$|^--directories=recurse/.test(f)) || values.some(([o, v]) => o === "-d" && v === "recurse");
 }
