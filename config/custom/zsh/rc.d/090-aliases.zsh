@@ -179,6 +179,9 @@ alias lg='lazygit'
   alias wtx='wt prune-gone'
 
 # kubernetes
+# k9s on the homelab cluster, never the default ~/.kube/config. Read-only (`--write` lifts it),
+# but k9s still offers trigger and suspend on CronJobs, after a question.
+alias k9lab='KUBECONFIG=~/.config/homelab-k8s/kubeconfig k9s --context admin@homelab -A --readonly'
 # alias kdhm='kubectl describe HelmChart'
 # alias kdelhm='kubectl delete HelmChart'
 # alias kedhm='kubectl edit HelmChart'

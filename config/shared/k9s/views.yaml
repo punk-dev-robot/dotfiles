@@ -1,0 +1,11 @@
+views:
+  # Longhorn names volumes pvc-<uuid>: show whose they are.
+  longhorn.io/v1beta2/volumes:
+    columns:
+      - APP:.status.kubernetesStatus.namespace
+      - PVC:.status.kubernetesStatus.pvcName
+      - STATE:.status.state
+      - ROBUSTNESS:.status.robustness
+      - NODE:.status.currentNodeID
+      - NAME
+      - AGE

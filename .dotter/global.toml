@@ -12,6 +12,9 @@ default_target_type = "symbolic"
 "config/shared" = "~/.config"
 # KUB-129: colima context is mac-only; linux talks to the local dockerd (default context).
 "config/shared/docker/config.json" = { target = "~/.config/docker/config.json", type = "template" }
+# k9s rewrites its per-cluster config (last view, namespace): a real file, not a link into the repo.
+# After an edit here dotter skips it as changed: delete the target, then deploy.
+"local/share/k9s/clusters/homelab/admin@homelab/config.yaml" = { target = "~/.local/share/k9s/clusters/homelab/admin@homelab/config.yaml", type = "template" }
 "config/custom/ghostty" = { target = "~/.config/ghostty", type = "template" }
 "config/custom/nvim" = { target = "~/.config/nvim", type = "symbolic", recurse = false }
 "config/custom/git/gitconfig" = { target = "~/.gitconfig", type = "template" }
