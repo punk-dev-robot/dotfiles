@@ -31,33 +31,6 @@
         ]
       }
     },
-    "humanlayer/skills": {
-      "version": "4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329",
-      "source": "https://github.com/humanlayer/skills",
-      "include": {
-        "skills": [
-          "build-iterated-agentic-loop",
-          "design-control-loop",
-          "rpi",
-          "show-me",
-          "visual-pr"
-        ]
-      }
-    },
-    "repowise-dev/repowise": {
-      "version": "5e1f778a463bd22dc75e3ead6509d44e97771eb2",
-      "source": "https://github.com/repowise-dev/repowise",
-      "include": {
-        "skills": [
-          "architectural-decisions",
-          "change-review",
-          "code-health",
-          "codebase-exploration",
-          "dead-code-cleanup",
-          "pre-modification-check"
-        ]
-      }
-    },
     "backnotprop/pstack": {
       "version": "dc8edf6e5e0dcff3bfd5ab6e4390916df0ad0c44",
       "source": "https://github.com/backnotprop/pstack",

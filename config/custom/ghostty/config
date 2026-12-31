@@ -5,6 +5,9 @@ adjust-icon-height=10%
 
 # Theme
 {{#if is_omarchy}}
+# Idle io_uring waits count as Linux I/O pressure even without disk activity.
+async-backend = epoll
+
 # Omarchy owns the colors: `omarchy theme set` regenerates this file from the
 # selected theme (same include as stock /usr/share/omarchy/config/ghostty/config).
 # `?` = optional, so a missing file is not an error. Ghostty reloads it live.
