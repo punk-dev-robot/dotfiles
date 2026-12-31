@@ -143,15 +143,15 @@ ext_base = [
 ext_web = ["npm/node_modules/pi-web-access/dist/index.js"]
 ext_ponytail = ["npm/node_modules/@dietrichgebert/ponytail/pi-extension/index.js"]
 ext_context_events = ["extensions/context-events.ts"]
-# The installed secret guard (docs/reference/pi-secret-guard.md), for every pi-herdsman definition. Empty
-# except on the PC: [omarchy.variables] below. Not in .dotter/omarchy.toml: a local.toml replaces that file.
-ext_guard = []
 # Appended to every worker body: steers and follow-ups must not truncate the report the owner receives.
 final_report = "Your final message is the complete report: restate every result, PR link, command output and open issue, even after steers or follow-ups. Only the final message reaches your owner."
 
 # ─── macOS (AeroSpace stack) ───
 [macos]
 depends = ["base"]
+
+[macos.variables]
+ext_guard = [] # the Mac has no secret guard yet (own ticket)
 
 [macos.files]
 "config/mac" = "~/.config"
@@ -167,6 +167,8 @@ depends = ["base"]
 [omarchy]
 depends = ["base"]
 
+# The installed secret guard (docs/reference/pi-secret-guard.md), for every pi-herdsman definition. Here and in
+# [macos.variables], not in .dotter/omarchy.toml: a machine's local.toml replaces that file.
 [omarchy.variables]
 ext_guard = ["secret-guard/index.ts"]
 
