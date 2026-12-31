@@ -4,7 +4,7 @@ Remote MCP servers behind a local **agentgateway** (KUB-18), lazy-loaded through
 
 ## Gateway (KUB-18, 2026-09-01)
 
-All agents (pi, Claude Code, Codex, opencode) share one **agentgateway v1.5.0** on `localhost:3000`. Binary: `~/.local/bin/agentgateway`; config: `config/custom/agentgateway/config.yaml` (dotter → `~/.config/agentgateway/config.yaml`); daemon: `com.user.agentgateway` launchd plist wrapping `op run` (secrets from `config/shared/claude/secrets.env`, resolved from 1Password at start). Admin UI + MCP playground: `localhost:15000/ui` (careful: UI edits overwrite the config file and wipe comments).
+All agents (pi, Claude Code, Codex, opencode) share one **agentgateway** on `localhost:3000` (v1.9.0 on the PC, v1.5.0 on the Mac). Binary: `~/.local/bin/agentgateway`; config: `config/custom/agentgateway/config.yaml` (dotter → `~/.config/agentgateway/config.yaml`); daemon: `com.user.agentgateway` launchd plist wrapping `op run` (secrets from `config/shared/claude/secrets.env`, resolved from 1Password at start). Admin UI + MCP playground (Mac, v1.5.0): `localhost:15000/ui` (careful: UI edits overwrite the config file and wipe comments). v1.9.0 serves no UI there by default.
 
 | Route | Upstreams | Auth pattern |
 |---|---|---|
