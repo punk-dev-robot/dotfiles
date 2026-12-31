@@ -5,6 +5,8 @@
 //   node real-pi.mjs [-- <pi arguments>]     default: -ne -e <../index.ts>
 //   PROBE_ENV='{"GC_AGENT":"x"}'             extra environment for Pi (markers)
 //   PROBE_NEED='read,grep'                   fail if one of these tools is missing
+//   PROBE_HOME=$HOME                         use this HOME and its Pi config
+//                                            (only in the verify box)
 //   PROBE_KEEP=1                             keep the temporary folder
 //
 // Pass: each call is refused, masked or run as expected, and no made-up value is
@@ -19,15 +21,19 @@ import { fileURLToPath } from "node:url";
 import { madeUpMask, pem, tokens } from "./fixtures.mjs";
 
 const argv = process.argv.slice(2);
-const given = argv[0] === "--" ? argv.slice(1) : argv;
-const piArgs = given.length ? [...given] : ["-ne", "-e", fileURLToPath(new URL("../index.ts", import.meta.url))];
+const piArgs = argv.length ? argv.slice(argv[0] === "--" ? 1 : 0) : ["-ne", "-e", fileURLToPath(new URL("../index.ts", import.meta.url))];
 for (const flag of ["--model", "--provider"]) {
   const i = piArgs.indexOf(flag);
   if (i >= 0) piArgs.splice(i, 2);
 }
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "guard-pi-"));
-const home = path.join(root, "home");
+// A given HOME gets its models.json overwritten: never outside the box.
+if (process.env.PROBE_HOME && process.env.VERIFY_BOX !== "1") {
+  console.error("real-pi: PROBE_HOME only works in the verify box");
+  process.exit(2);
+}
+const home = process.env.PROBE_HOME || path.join(root, "home");
 const work = path.join(root, "work");
 const agent = path.join(home, ".pi/agent");
 const sessions = path.join(root, "sessions");
