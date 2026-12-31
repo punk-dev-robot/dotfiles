@@ -34,16 +34,29 @@ const sessionId = (sm: {
 const AGENT_DIR =
   process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
 
-function readDir(dir: string, source: Rule["source"]) {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".md"))
-    .sort()
-    .map((f) => ({
-      name: basename(f, ".md"),
-      text: readFileSync(join(dir, f), "utf8"),
-      source,
-    }));
+// A dead link or unreadable file costs that one rule, never the whole set.
+function loadDir(dir: string, source: Rule["source"]) {
+  const files: Parameters<typeof parseRules>[0] = [];
+  const errors: Resolution["errors"] = [];
+  const attempt = (name: string, read: () => void) => {
+    try {
+      read();
+    } catch (e) {
+      errors.push({ name, error: (e as Error).message });
+    }
+  };
+  let entries: string[] = [];
+  attempt(dir, () => {
+    if (existsSync(dir)) entries = readdirSync(dir);
+  });
+  for (const f of entries.filter((f) => f.endsWith(".md")).sort()) {
+    const name = basename(f, ".md");
+    attempt(name, () => {
+      files.push({ name, text: readFileSync(join(dir, f), "utf8"), source });
+    });
+  }
+  const parsed = parseRules(files);
+  return { rules: parsed.rules, errors: [...errors, ...parsed.errors] };
 }
 
 function readLevel(): Level {
@@ -88,9 +101,9 @@ export default function (pi: ExtensionAPI) {
 
   const load = (cwd: string, trusted: boolean) => {
     level = readLevel();
-    const g = parseRules(readDir(join(AGENT_DIR, "steering"), "global"));
+    const g = loadDir(join(AGENT_DIR, "steering"), "global");
     const p = trusted
-      ? parseRules(readDir(join(cwd, ".pi", "steering"), "project"))
+      ? loadDir(join(cwd, ".pi", "steering"), "project")
       : { rules: [], errors: [] };
     rules = mergeRules(g.rules, p.rules);
     loadErrors = [...g.errors, ...p.errors];
@@ -113,11 +126,17 @@ export default function (pi: ExtensionAPI) {
     violations = 0;
     verdictLog = [];
     applied = false;
-    if (loadErrors.length && ctx.hasUI)
-      ctx.ui.notify(
-        `steering: ${loadErrors.length} rule(s) skipped — /steering`,
-        "warning",
-      );
+    if (loadErrors.length || !rules.length) {
+      const skipped = loadErrors
+        .map((e) => `\n  ${e.name}: ${e.error}`)
+        .join("");
+      const warning = rules.length
+        ? `steering: ${loadErrors.length} rule file(s) SKIPPED, ${rules.length} other rule(s) loaded:${skipped}`
+        : `steering: NO RULES LOADED, no guard or briefing is active (${join(AGENT_DIR, "steering")})${skipped}`;
+      if (ctx.hasUI)
+        ctx.ui.notify(warning, rules.length ? "warning" : "error");
+      else console.error(warning); // print/json mode: notify goes nowhere
+    }
   });
 
   pi.on("before_agent_start", async (event, ctx) => {
