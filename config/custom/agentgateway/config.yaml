@@ -17,10 +17,22 @@
 # NOTE: manage this file by hand; the admin UI (localhost:15000/ui) overwrites
 # it and wipes comments. UI "MCP/LLM gateway" cards track the simplified
 # top-level mcp:/llm: sections only — routes below are the real config.
+{{#if is_omarchy}}
+# agentgateway 1.9.0 (this PC). 1.7+ encrypts MCP session IDs and, with no key
+# set, writes a generated one into this file. "disabled" keeps the 1.5.0
+# behaviour and leaves the file alone. 1.5.0 rejects both settings added here.
+# The admin port (15000) serves no UI since 1.9.
+config:
+  session:
+    key: disabled
+{{/if}}
 gateways:
   default:
     port: 3000
     protocol: HTTP
+{{#if is_omarchy}}
+    bindAddress: 127.0.0.1
+{{/if}}
 
 routes:
   - name: mcp-multiplexed

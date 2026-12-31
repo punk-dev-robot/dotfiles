@@ -25,9 +25,9 @@ ExecStart=%h/.local/bin/agentgateway -f %h/.config/agentgateway/config.yaml
 # launchd KeepAlive=true + ThrottleInterval=60 parity.
 Restart=always
 RestartSec=60
-# SECURITY (KUB-78 D7): v1.5.0 binds 0.0.0.0:3000 with no bindAddress option.
-# Relies on ufw default-deny incoming; never add an allow rule for 3000/15000.
-# Set gateways.default.bindAddress: 127.0.0.1 once a release ships it.
+# SECURITY (KUB-78 D7): the config binds :3000 to 127.0.0.1 (needs v1.9.0).
+# Metrics (15020) and readiness (15021) still bind all addresses: rely on ufw
+# default-deny incoming and never add an allow rule for them.
 
 [Install]
 WantedBy=graphical-session.target
