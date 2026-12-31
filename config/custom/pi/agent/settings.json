@@ -32,6 +32,7 @@
     "npm:@d3ara1n/pi-context-include",
     "git:github.com/punk-dev-robot/pi-otel@a9cff8ac761698a41cb3d93f2ab8c62db5a1be63",
     "npm:@gotgenes/pi-anthropic-auth",
+    "npm:pi-multiprovider@0.12.7",
     "npm:pi-open-tui"
   ],
   "extensions": [
