@@ -29,18 +29,18 @@ not in the Gas City agents yet (own changes), not in Claude Code or Codex.
   `git grep`, `find`/`xargs` with a grep, a grep over a glob or a variable, and
   the `grep`/`ffgrep` tools. It runs, and two kinds of line are withheld from its
   output, with a note that the `read` tool shows the file:
-  - every line under an env file's name;
-  - every `NAME=value` line (upper-case name) that looks like a secret, from any
-    file: the name holds `KEY`, `TOKEN`, `SECRET`, `PASS`, `AUTH`, `CRED`, `DSN`
-    or `PRIVATE`, or ends in `PW` or `_PWD`, or the value is a URL with a
-    password.
+  - lines under an env file's name;
+  - `NAME=value` lines (upper-case name) that look like a secret, from any file:
+    the name holds `KEY`, `TOKEN`, `SECRET`, `PASS`, `AUTH`, `CRED`, `DSN` or
+    `PRIVATE`, or ends in `PW` or `_PWD`, or the value is a URL with a password.
+    The name must start the line, or follow only `# `, `ENV `, `local `,
+    `declare -x ` or `export `.
 
   The guard reads no file for this. The whole output of such a command is
   filtered, also what its other commands print.
 - A command with `case`, `[[ ]]`, `(( ))` or something left open is also checked
   piece by piece, quoted or not. So text such as `; env` inside a string of such
-  a command can be refused. So can `[[ $m =~ (dev|env) ]]` right after `{`,
-  `else` or a `case` pattern.
+  a command can be refused.
 
 ## Your own Pi
 
@@ -107,11 +107,13 @@ GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
 - **A folder search that hides file names (`-h`, `cut` and the like) can still
   show a password under an innocent name such as `LOGIN=`.** Also under a
   lower-case name (`password=`), or in another form (`name: value`, JSON).
-- In a search's output: an env file with CRLF line endings is not recognised by
-  its name, and a `NAME=value` is only seen at the start of the line as it was in
-  the file. So `- NAME=value` (compose), `ENV NAME=value`, `local`/`declare -x
-  NAME=value`, `# NAME=value` and a path with a space but no `/` get through.
+- In a search's output: **a list item such as `- DB_PASSWORD=x` in a compose
+  file**, a `NAME=value` after anything else than the words listed above
+  (`readonly NAME=value`, `docker run -e NAME=value`), or after a path with a
+  space but no `/`.
 - A quoted string holding `([[ ` and later `]]` can hide the command between them.
+- The other way round, `[[ $m =~ (dev|env) ]]` right after `{`, `else` or a
+  `case` pattern is refused although it prints nothing.
 - A search whose later steps rewrite the `=`, or that prints only the values
   (`grep -o`, `cut -d= -f2`).
 - A loop that reads an env file through a redirect and prints it

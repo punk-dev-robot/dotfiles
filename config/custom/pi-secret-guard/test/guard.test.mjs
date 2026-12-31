@@ -223,6 +223,11 @@ test("a search's secret-like lines go wherever they come from: the guard reads n
     `./app.ini-DB_PASSWORD=${value}`,
     `HEAD:app.ini:DB_PASSWORD=${value}`,
     `my notes/app.ini:12:DB_PASSWORD=${value}`,
+    `a.env.md:# DB_PASSWORD=${value}`,
+    `Dockerfile:3:ENV API_KEY=${value}`,
+    `a.sh:4:  local API_KEY=${value}`,
+    `declare -x API_KEY="${value}"`,
+    `app.ini:DB_PASSWORD=${value}\r`,
     `app.ini\0DB_PASSWORD=${value}`,
     `12:DB_PASSWORD=${value}`,
     ` 12- DB_PASSWORD=${value}`,
@@ -247,6 +252,8 @@ test("a search's secret-like lines go wherever they come from: the guard reads n
     "a.sh:4:OLDPWD=/home/x",
     `app.ini:5:LOGIN=${value}`,
     "app.ini:6:DATABASE_URL=postgres://db:5432/app",
+    // A compose list item: a known miss.
+    `compose.yml:7:      - DB_PASSWORD=${value}`,
   ];
   for (const name of ["DB_PW", "ADMINPW", "DB_PWD", "PRIVATE_PEM", "GH_TOKEN", "API_KEY", "CLIENT_SECRET", "DB_PASS", "BASIC_AUTH", "CREDS", "SENTRY_DSN"])
     hidden.push(`app.ini:1:${name}=${value}`);
@@ -256,6 +263,19 @@ test("a search's secret-like lines go wherever they come from: the guard reads n
   const patch = g.result("bash", { command: "grep -r x ." }, text([...kept, ...hidden].join("\n")));
   assert.ok(!patch.content[0].text.includes(value));
   assert.ok(g.records.some((r) => r.attributes["secret_guard.rule"] === "search-lines"));
+});
+
+test("an env file with CRLF line endings is still known by its name", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-"));
+  // LOGIN says nothing of a secret: only the file's name can withhold it.
+  fs.writeFileSync(path.join(dir, ".env.crlf"), "LOGIN=hunter2hunter2\r\n");
+  for (const command of ["grep -r LOGIN .", "grep -rn LOGIN ."]) {
+    const out = execFileSync("bash", ["-c", command], { cwd: dir, encoding: "utf8" });
+    assert.ok(out.includes("hunter2"), command);
+    assert.ok(!withholdLines(out).includes("hunter2"), command);
+  }
+  assert.ok(!withholdLines(".env.crlf\r\n1:LOGIN=hunter2hunter2\r\n").includes("hunter2"), "under a heading");
+  fs.rmSync(dir, { recursive: true });
 });
 
 test("only a search of a folder loses lines: output of a named file or a pipe stays", async () => {

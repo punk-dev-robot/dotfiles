@@ -899,10 +899,10 @@ function programOf(tool: string, input: any): string {
 }
 
 // ─── Secret-like lines in the output of a folder-wide search ─────────────────
-// Such a search cannot be refused: it names no file. So its output loses every
-// `NAME=value` line that looks like a secret by its name or by a password in a
-// URL, whichever file it came from, and every line under an env file's name. The
-// guard reads no file for this.
+// Such a search cannot be refused: it names no file. So its output loses the
+// lines under an env file's name, and the `NAME=value` lines at the start of a
+// line that look like a secret by name or by a password in a URL, whichever file
+// they came from. The guard reads no file for this.
 
 const WITHHELD = "[secret guard: lines that look like secrets withheld from this search; the read tool shows a file that is not an env file]";
 
@@ -912,9 +912,11 @@ const URL_PASSWORD = /:\/\/[^\s\/:@]*:[^\s\/@]+@/;
 
 // What a search tool may put before the line it found: `path:`, `path:12:`,
 // `rev:path:`, `path\0`, `12:`, `12-`, `path-12-`, `./path-`, and a number from
-// `cat -n` or `uniq -c` before all of that.
+// `cat -n` or `uniq -c` before all of that. Then what may stand before the name
+// in the file itself: a comment sign, `ENV`, `local`, `declare -x`, `export`. Not
+// a list dash: it took lines from too many searches.
 // A path with a space in it counts when it has a `/`.
-const BEFORE_NAME = /^(?:\s*\d+\s+(?=\S))?(\S*[:\0-]|[^=:\0/]*\/[^=:\0]*[:\0])?\s*(?:\d+[:\t -]\s*)?(?:export\s+)?$/;
+const BEFORE_NAME = /^(?:\s*\d+\s+(?=\S))?(\S*[:\0-]|[^=:\0/]*\/[^=:\0]*[:\0])?\s*(?:\d+[:\t -]\s*)?(?:(?:#|ENV|local|declare\s+-x|export)\s+)*$/;
 
 // A secret-like `NAME=value` with an upper-case name, at the start of the line as
 // it was in the file.
@@ -936,7 +938,8 @@ export function withholdLines(text: string): string {
   let inEnvFile = false;
   let changed = false;
   for (const line of text.split("\n")) {
-    const bare = line.replace(ANSI, "");
+    // A CRLF file leaves its `\r` on the line.
+    const bare = line.replace(ANSI, "").replace(/\r$/, "");
     let hide = false;
     const grouped = /^ ?\d+[:-]/.test(bare);
     // `path:line`, `path:12: line`, `path-12- line`, `rev:path:line`, `path\0line`
