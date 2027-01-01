@@ -245,6 +245,7 @@ depends = ["omarchy"]
 "etc/default/btrfsmaintenance" = { target = "/etc/default/btrfsmaintenance", type = "template", owner = "root" }
 "etc/default/earlyoom" = { target = "/etc/default/earlyoom", type = "template", owner = "root" }
 "etc/docker/daemon.json" = { target = "/etc/docker/daemon.json", type = "template", owner = "root" }
+"etc/systemd/zram-generator.conf.d/99-local.conf" = { target = "/etc/systemd/zram-generator.conf.d/99-local.conf", type = "template", owner = "root" }
 "etc/systemd/system/mnt-btr_pool.mount" = { target = "/etc/systemd/system/mnt-btr_pool.mount", type = "template", owner = "root" }
 "etc/systemd/system/btrbk.service" = { target = "/etc/systemd/system/btrbk.service", type = "template", owner = "root" }
 "etc/systemd/system/btrbk.timer" = { target = "/etc/systemd/system/btrbk.timer", type = "template", owner = "root" }
