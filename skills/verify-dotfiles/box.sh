@@ -138,7 +138,20 @@ pi_setup() {
   local d
   d="$(box_dir "$1")"
   render "$d" omarchy
-  run --net "$d" bash -c 'pi update --extensions && cd ~/dotfiles/config/custom/pi-lsp && npm ci --no-audit --no-fund'
+  # `pi update` skips an npm package pinned to a version, and a later start without
+  # network cannot install it: `pi install` does, and leaves settings.json as it is.
+  # The loader in extensions/ stops Pi without the installed secret guard: put the
+  # box's own version where secret-guard-install would.
+  # shellcheck disable=SC2016
+  run --net "$d" bash -c '
+    set -e
+    pi update --extensions
+    pinned="$(jq -r ".packages[] | if type == \"object\" then .source else . end
+      | select(test(\"^npm:@?[^@]+@\"))" ~/.pi/agent/settings.json)"
+    for p in $pinned; do pi install "$p" </dev/null; done
+    guard=~/dotfiles/config/custom/pi-secret-guard/index.ts
+    [ ! -f "$guard" ] || install -D -m 644 "$guard" ~/.config/pi/agent/secret-guard/index.ts
+    cd ~/dotfiles/config/custom/pi-lsp && npm ci --no-audit --no-fund'
 }
 
 cmd="${1:-}"

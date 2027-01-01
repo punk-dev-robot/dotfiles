@@ -64,4 +64,6 @@ Preconditions: `"$B" render "$S/after" omarchy` (and `before`), so that
 - A stub proves what the script does with the tool, not what the tool does: that
   is `Not proven`.
 - `shellcheck` and `bash -n` are welcome and are not proof.
+- `post_deploy.sh` warns `secret guard not installed` when the box's clone has no
+  `origin/main` (that is your worktree's local `main`): not your change.
 - The box has no user systemd, no D-Bus, no compositor and no `sudo`.

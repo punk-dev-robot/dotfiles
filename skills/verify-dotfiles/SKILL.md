@@ -89,7 +89,7 @@ Say which of these the change needs. Nothing here is done by you.
 | a symlinked file (most scripts and configs) | the owner pulls `~/dotfiles` |
 | a `type = "template"` file, or a new mapping | `dotter deploy` on each machine |
 | Pi settings, extensions, steering | a new session or `/reload`; city agents at their next start |
-| a pinned Pi package | pull, `pi update --extensions`, new session |
+| a pinned Pi package | git pin: pull, `pi update --extensions`, new session. npm pin (`npm:x@1.2.3`): pull, new session, which installs it; `pi update` skips it |
 | `tessl.json` | `tessl install --global`, then `tessl-cock-prefix` |
 | zsh files | a new shell; `.zshenv` also new services after re-login |
 | `environment.d` | re-login |
