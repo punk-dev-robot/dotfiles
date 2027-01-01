@@ -4,8 +4,8 @@
 # Options to pass to earlyoom
 # --prefer/--avoid match /proc/<pid>/comm (max 15 characters), not the command line. Each match only
 # adds/subtracts 300 points, so the biggest preferred process goes first. Not `beads`: those are
-# the long-running database proxies of bd. Not node: that is agents.
-EARLYOOM_ARGS="-r 3600 -n -m 5 --avoid '(^|/)(init|systemd|systemd.*|Xorg|sshd|Xwayland.*|Hyprland|omarchy-shell|quickshell|btrfs.*)$' --prefer '^(bd|zen-bin|chromium|electron)$'"
+# the long-running database proxies of bd. Not node: that is agents. Not zen-bin: the daily browser.
+EARLYOOM_ARGS="-r 3600 -n -m 5 --avoid '(^|/)(init|systemd|systemd.*|Xorg|sshd|Xwayland.*|Hyprland|omarchy-shell|quickshell|btrfs.*)$' --prefer '^(bd|chromium|electron)$'"
 
 # Examples:
 
