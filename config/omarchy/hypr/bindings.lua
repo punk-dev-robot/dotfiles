@@ -48,6 +48,7 @@ for _, k in ipairs({
   "SUPER + A",                    -- omarchy: select all (send CTRL+A) -> volume scratchpad
   "SUPER + I", "SUPER + SHIFT + I", -- omarchy: input-method cycle -> top/nvtop scratchpads
   "SUPER + M",                    -- omarchy: minimize window to dock -> spotify scratchpad
+  "SUPER + SLASH", "SUPER + ALT + SLASH", -- omarchy: monitor scaling up/down, only ever hit by accident; the display panel still sets it
 }) do
   hl.unbind(k)
 end
