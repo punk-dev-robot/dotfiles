@@ -1,8 +1,9 @@
-# Claude Code settings and Tessl skills
+# Claude Code, codex and opencode settings, Tessl skills
 
 ## Sub-features
 
 - `claude`: `settings.json` (a template), hooks, permissions, skills.
+- `codex`, `opencode`: their config; neither may see Pi's skills (ADR 0005).
 - `tessl`: the global skill manifest and the `cock-` renaming.
 
 ## How to get to it (user POV)
@@ -40,12 +41,26 @@ and Matt Pocock's have `name: cock-...` in their `SKILL.md`. Then count what Pi 
 again, as `pi-setup` empties HOME). Read the text of a new or updated skill: it
 is instructions that agents will follow.
 
+**Codex and opencode** read `~/.agents/skills` too. After the Tessl install above:
+
+```bash
+"$B" run "$S/after" bash -c 'CODEX_HOME=~/.config/codex codex debug prompt-input hi >codex.json; echo "codex exit $?"
+  for s in $(ls ~/.agents/skills); do grep -q "skills/$s/SKILL.md" ~/.config/codex/config.toml || echo "no entry: $s"; done
+  grep -oE "tessl__[a-z-]+/SKILL.md" codex.json || echo "codex sees no Tessl skill: good"'
+"$B" run "$S/after" opencode debug config        # the skill permission is deny
+```
+
+A skill you add needs its own `[[skills.config]]` entry in
+`config/custom/codex/config.toml`: `no entry` names one that lacks it.
+
 ## Gotchas
 
 - Plugins from marketplaces are not installed in the box: plugin skills, hooks
   and MCP servers stay `Not proven`.
-- A start hook that fails in the box with "No such file" may be written by a
-  plugin at run time, or may be a real broken path. Compare with `before` and
+- `herdr-agent-state.sh: No such file` (exit 127) is expected in both boxes: herdr
+  installs that hook live.
+- Any other start hook that fails in the box with "No such file" may be written by
+  a program at run time, or may be a real broken path. Compare with `before` and
   name it.
 - Claude rewrites its own `settings.json`, so it is a template: the live copy
   can differ from the repo, and dotter then skips it.

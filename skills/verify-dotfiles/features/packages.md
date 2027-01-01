@@ -37,9 +37,11 @@ Point Pi at that clone (skip this to check the pinned install as it is):
 "$B" run "$S/after" bash -c 'd=~/.pi/agent/git/github.com/punk-dev-robot/pi-otel; rm -rf "$d" && ln -s ~/pi-otel "$d"'
 ```
 
-End to end, with a made-up token and private key:
+End to end, with a made-up token and private key. First switch off the box's
+secret guard: it masks tool output itself, so a leak in pi-otel would not show.
 
 ```bash
+"$B" run "$S/after" bash -c 'echo "export default () => {};" >~/.config/pi/agent/secret-guard/index.ts'
 "$B" run "$S/after" bash -c 'cat >otel.sh' <<'EOF'
 openssl genpkey -algorithm ed25519 -out ~/throwaway.pem 2>/dev/null
 token="pylf_v1_eu_$(openssl rand -hex 20)"
@@ -54,6 +56,7 @@ EOF
 ```
 
 - `requests.jsonl` must hold both (the secrets really went through Pi).
+  `key 0` there means the secret guard masked the key before pi-otel saw it.
 - `otlp` is what would have left the machine: 0 for everything that has to be
   masked, plus the `REDACTED` markers. Run the same in a box on the old pin and
   see the leak there.
@@ -67,6 +70,7 @@ box must show it.
 
 ## Gotchas
 
+- Run `pi-setup` again before any other check: it puts the guard back.
 - The pin `a9cff8a` masks provider tokens, PEM private keys and the command
   line. The pin before it, `49ca0b7`, masked only tokens: `key` above 0 there.
 - pi-otel also exports the process command line. `probe.mjs` sends the prompt on

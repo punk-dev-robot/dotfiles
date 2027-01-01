@@ -17,8 +17,9 @@ the first request. No account, no cost, no network.
 
 ## Driving it with probe.mjs
 
-Preconditions, in both boxes (this installs the packages `settings.json` names
-and `pi-lsp`'s modules; about half a minute):
+Preconditions, in both boxes (this installs the packages `settings.json` names,
+`pi-lsp`'s modules and the box's own secret guard, without which Pi does not
+start; about half a minute):
 
 ```bash
 "$B" pi-setup "$S/before"; "$B" pi-setup "$S/after"
@@ -48,20 +49,27 @@ diff <("$B" run "$S/before" cat out/pi/summary.txt) <("$B" run "$S/after" cat ou
   `settings.json` does not parse (Pi then goes on without your settings).
 
 **City agents** (when `GC_CITY` is set). Take their arguments from the city,
-read-only, and run them in this repo's clone:
+read-only, and run them in this repo's clone, with the hook file `gc` puts in an
+agent's work folder:
 
 ```bash
 gc config show 2>/dev/null | python3 -c 'import sys,tomllib,shlex
-a=tomllib.loads(sys.stdin.read())["providers"]["pi"]["args_append"]
-i=a.index("--model"); del a[i:i+2]; print(shlex.join(a))' > "$S/city.args"
+c=tomllib.loads(sys.stdin.read()); p=c["providers"]; name=sys.argv[1]
+def full(n): v=p[n]; b=v["base"]; return (full(b[9:]) if b.startswith("provider:") else [])+v.get("args",[])+v.get("args_append",[])
+own=next((a["args"] for a in c["agent"] if a["name"]==name and a.get("args")),None)
+a=own+p["pi"]["args_append"] if own else full(name)
+while "--model" in a: i=a.index("--model"); del a[i:i+2]
+print(shlex.join(a))' pi > "$S/city.args"; wc -w "$S/city.args"      # not 0
 for s in before after; do "$B" run "$S/$s" bash -c 'cat >city.args' <"$S/city.args"
+  "$B" run "$S/$s" bash -c 'mkdir -p dotfiles/.pi/extensions && cat >dotfiles/.pi/extensions/gc-hooks.js' <"$GC_CITY/.pi/extensions/gc-hooks.js"
   "$B" run "$S/$s" bash -c 'eval "set -- $(cat ~/city.args)"; cd ~/dotfiles && node /tmp/verify/probe.mjs ~/out/city "$@"'
 done
 diff <("$B" run "$S/before" cat out/city/summary.txt) <("$B" run "$S/after" cat out/city/summary.txt)
 ```
 
 Run it with `GC_CITY` set, so the box sees the city's own extension files
-(read-only). Other roles: replace `"pi"` by `pi-scout`, `pi-planner`, and so on.
+(read-only). Other roles: replace the last `pi` by `pi-planner`, `scout` or
+`mayor`. `gc-hooks run: gc ... failed: ENOENT` is expected: the box has no `gc`.
 Say whether the city's result changed; "no difference" is a result.
 
 ## Secret guard
@@ -76,14 +84,14 @@ Before every merge that changes `config/custom/pi-secret-guard`, after
 
 - `PASS`, and `0 made-up values` in model requests, session file and telemetry.
   The arguments after `--` are Pi's: none means the box's own config, which is
-  the owner's session once the installed copy is there
-  (`git -C ~/dotfiles show HEAD:config/custom/pi-secret-guard/index.ts >
-  ~/.config/pi/agent/secret-guard/index.ts`, after `mkdir -p`). A helper: the
+  the owner's session with the copy `pi-setup` installed. A helper: the
   `-e` list of its rendered definition, `PROBE_ENV` with
   `PI_HERDSMAN_AGENT_DEFINITION`.
 - A missing or broken installed file must end Pi with exit 1 and the file's
   name; `pi -ne` must start.
-- See it fail: the same run in the `before` box reports the made-up values.
+- See it fail: the `before` box has the guard from before, so only what your
+  change adds fails there. For the check itself, put `export default () => {};`
+  in the installed copy: the run then reports the made-up values.
 
 ## Gotchas
 
@@ -99,6 +107,8 @@ Before every merge that changes `config/custom/pi-secret-guard`, after
 - Pi can write to `settings.json` (in the box: the clone). Look at
   `"$B" run "$S/after" git -C dotfiles status` for a rewrite your change causes.
 - `pi-herdsman` agent definitions are templates: check them in the
-  [render](dotter.md). Starting one is not covered; say so.
+  [render](dotter.md), and after `pi-setup` and the [Tessl](claude-tessl.md)
+  install run `"$B" run "$S/after" herdsman-defs-check`: a `MISSING` extension
+  stops that agent at start. Starting one is not covered; say so.
 - The terminal UI is not driven here. For a theme, key or widget change, start
   `pi` in tmux inside the box and capture the pane; looks stay for the owner.
