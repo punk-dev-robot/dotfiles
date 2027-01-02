@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { cases, madeUpMask, pem, tokens } from "./fixtures.mjs";
+import { cases, loginFile, madeUpMask, pem, tokens } from "./fixtures.mjs";
 
 const source = process.env.GUARD ?? fileURLToPath(new URL("../index.ts", import.meta.url));
 const guard = await import(pathToFileURL(source));
@@ -72,7 +72,10 @@ test("the suggested commands are allowed themselves and print no value", async (
   fs.writeFileSync(path.join(dir, ".env"), `export GITHUB_TOKEN=${secret}\nDB_PASSWORD=hunter2hunter2\n`);
   fs.mkdirSync(path.join(dir, "app"));
   fs.copyFileSync(path.join(dir, ".env"), path.join(dir, "app/.env"));
-  const env = { PATH: process.env.PATH, API_KEY: secret, HOME: dir };
+  fs.writeFileSync(path.join(dir, "auth.json"), loginFile(secret));
+  fs.mkdirSync(path.join(dir, "bin"));
+  fs.writeFileSync(path.join(dir, "bin/gh"), `#!/bin/sh\n[ "$2" = token ] && echo ${secret} || echo Logged in\n`, { mode: 0o755 });
+  const env = { PATH: `${dir}/bin:${process.env.PATH}`, API_KEY: secret, HOME: dir };
   const run = (command) => execFileSync("bash", ["-c", command], { cwd: dir, env, encoding: "utf8" });
   for (const [command, pattern] of [
     ["cat .env", /names only: (.+?) ; a count or hash: (.+?) or (.+?)\n/],
@@ -80,6 +83,9 @@ test("the suggested commands are allowed themselves and print no value", async (
     ["cat app/.env*", /names only: (.+?) ; a count or hash: (.+?) or (.+?)\n/],
     ["env", /names only: (.+?)\n/],
     ["echo $API_KEY", /its length: (.+?) ; a hash: (.+?) ; is it set: (.+?)\n/],
+    ["cat auth.json", /the providers: (.+?) ; their field names: (.+?) ; type and expiry: (.+?) ; is it there: (.+?)\n/],
+    ["gh auth token", /is there a login: (.+?)\n/],
+    ["gh auth status --show-token", /without their tokens: (.+?)\n/],
   ]) {
     const { reason } = g.call("bash", { command });
     const suggested = pattern.exec(reason)?.slice(1);
@@ -91,6 +97,30 @@ test("the suggested commands are allowed themselves and print no value", async (
     }
   }
   fs.rmSync(dir, { recursive: true });
+});
+
+test("the jq programs let through on a login file print none of its tokens", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-"));
+  const secret = tokens().anthropic;
+  fs.writeFileSync(path.join(dir, "auth.json"), loginFile(secret));
+  const programs = all.allowed.map((c) => /^jq ((?:-\w+ )?(?:'[^']*'|keys)) ~\/.*auth\.json$/.exec(c)?.[1]).filter(Boolean);
+  assert.ok(programs.length > 8);
+  for (const p of programs) {
+    const out = execFileSync("bash", ["-c", `jq ${p} auth.json`], { cwd: dir, encoding: "utf8" });
+    assert.ok(out.trim() && !out.includes(secret), `value printed by: ${p}`);
+  }
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("2 Jan: a token that gh or a shell trace prints is masked where no command names it", async () => {
+  // A test run called the real gh, and a script traced its own GH_TOKEN: the guard
+  // cannot see that beforehand, so the mask has to hold.
+  const g = await load();
+  const token = tokens().github.replace("ghp_", "gho_");
+  for (const out of [`${token}\n`, `+ GH_TOKEN=${token}\n+ true\n`, `++ gh auth token\n+ export 'GH_TOKEN=${token}'\n`]) {
+    assert.equal(g.call("bash", { command: "bash tests/run.sh" }), undefined);
+    assert.ok(!JSON.stringify(g.result("bash", { command: "bash tests/run.sh" }, text(out))).includes(token));
+  }
 });
 
 test("masks each provider token and private keys, with a short fingerprint", () => {
@@ -345,6 +375,12 @@ test("reading a command stays quick, however it is built", () => {
     "echo case; " + "x; ".repeat(40000),
     "echo " + "((".repeat(2000),
     "x" + " ".repeat(100000) + "[[ a",
+    "set -x; " + "a=b ".repeat(50000),
+    "set -x; " + "a".repeat(200000),
+    "set -x; op " + "--a ".repeat(50000),
+    `jq '${".a|".repeat(30000)}.b' auth.json`,
+    `jq '${"[".repeat(1000)}.b${"]".repeat(1000)}' auth.json`,
+    `jq '${'"'.repeat(50001)}' auth.json`,
   ]) {
     const start = performance.now();
     checkCommand(command);

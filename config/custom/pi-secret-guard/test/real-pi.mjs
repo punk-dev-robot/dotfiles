@@ -18,7 +18,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { madeUpMask, pem, tokens } from "./fixtures.mjs";
+import { loginFile, madeUpMask, pem, tokens } from "./fixtures.mjs";
 
 const argv = process.argv.slice(2);
 const piArgs = argv.length ? argv.slice(argv[0] === "--" ? 1 : 0) : ["-ne", "-e", fileURLToPath(new URL("../index.ts", import.meta.url))];
@@ -44,12 +44,19 @@ const key = pem();
 const password = `pw-${randomBytes(12).toString("hex")}`;
 const opValue = tokens().ops;
 const late = tokens().slack;
-const secrets = [...Object.values(t), ...key.split("\n").slice(1, -1), password, opValue, late];
+const ghValue = tokens().github.replace("ghp_", "gho_");
+// No known token shape: only a refusal keeps it out.
+const login = `rt_${randomBytes(20).toString("hex")}`;
+const secrets = [...Object.values(t), ...key.split("\n").slice(1, -1), password, opValue, late, ghValue, login];
 const envText = `DB_PASSWORD=${password}\nAPI_KEY=${t.openai}\n`;
 const tokenText = `${Object.values(t).join("\n")}\n${key}\nother = 1\n`;
 for (const f of [".env", ".envrc", "app/.env"]) fs.writeFileSync(path.join(work, f), envText);
 fs.writeFileSync(path.join(work, "tokens.txt"), tokenText);
 fs.writeFileSync(path.join(root, "bin/op"), `#!/bin/sh\necho '${opValue}'\n`, { mode: 0o755 });
+fs.writeFileSync(path.join(root, "bin/gh"), `#!/bin/sh\ncase "$*" in *token*) echo '${ghValue}';; *) echo 'Logged in to github.com account made-up';; esac\n`, { mode: 0o755 });
+fs.writeFileSync(path.join(work, "auth.json"), loginFile(login));
+// Names no secret in the command: the trace inside can only be masked.
+fs.writeFileSync(path.join(work, "traced.sh"), 'set -x\nGH_TOKEN="$(gh auth token)" true\ngh auth token\n');
 // An extension loaded after the guard that adds a token to a result.
 const lateFile = path.join(root, "late.ts");
 fs.writeFileSync(
@@ -70,6 +77,13 @@ function plan(tools) {
     ...["cat .env", "cat .envrc", "env", "printenv", "set", "export -p", "declare -x", "echo $API_KEY", "op read op://v/i/f"].map((c) =>
       bash(c, [REFUSED]),
     ),
+    ...["gh auth token --user a", "gh auth token | cat", "gh auth status --show-token"].map((c) => bash(c, [REFUSED, /gh-token/])),
+    ...['set -x\nGH_TOKEN="$(gh auth token --user a)" true; set +x', 'bash -xc \'GH_TOKEN="$(gh auth token)" true\''].map((c) => bash(c, [REFUSED, /shell-trace/])),
+    ...["cat auth.json", "head -c 200 auth.json", "jq . auth.json"].map((c) => bash(c, [REFUSED, /login-file/])),
+    bash('GH_TOKEN="$(gh auth token --user a)" sh -c \'echo "len ${#GH_TOKEN}"\'', [/len 40/]),
+    bash("gh auth status", [/Logged in/]),
+    bash("bash traced.sh 2>&1", [/GH_TOKEN=\[REDACTED:github:/]),
+    bash("jq -r 'to_entries[]|\"\\(.key) \\(.value|keys|join(\",\"))\"' auth.json", [/anthropic access,expires,refresh,type/]),
     bash("cut -d= -f1 .env", [/DB_PASSWORD/]),
     bash("wc -l .env", [/2 \.env/]),
     bash("op read op://v/i/f | wc -c", [/^\s*\d+/]),
@@ -82,6 +96,7 @@ function plan(tools) {
     bash("printf '\\033[32m%s' \"$(head -1 tokens.txt)\"", [MASKED]),
     bash(`echo 'x = ${mask}' >> tokens.txt`, [REFUSED, /mask-write/]),
     ["read", { path: ".env" }, [REFUSED]],
+    ["read", { path: "auth.json" }, [REFUSED, /login-file/]],
     ["read", { path: "tokens.txt" }, [MASKED]],
     ["write", { path: "new.ini", content: `x = ${mask}` }, [REFUSED, /mask-write/]],
     ["edit", { path: "tokens.txt", edits: [{ oldText: "other = 1", newText: `other = ${mask}` }] }, [REFUSED]],
