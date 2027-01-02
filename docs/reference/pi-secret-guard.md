@@ -15,6 +15,20 @@ not in the Gas City agents yet (own changes), not in Claude Code or Codex.
   `grep '^NAME'` narrows it to variables that are not secrets; `op read`, `op item get`, `op inject`, `op document get` that
   print; `echo`/`printf` of a variable named like a key, token, secret or
   password. The refusal names a command that shows only names, a length or a hash.
+- **Also refuses:**
+  - `gh auth token` when its output is shown. Captured is fine:
+    `GH_TOKEN="$(gh auth token --user x)" gh pr view 1`, `X=$(gh auth token)`,
+    `>/dev/null`, a pipe into a program that uses it;
+  - `gh auth status --show-token` (`-t`), captured or not;
+  - a shell trace (`set -x`, `set -o xtrace`, `bash -x`, `sh -x`) in a command
+    that also uses a secret anywhere: a variable named like one (`$X` or `X=...`),
+    `gh auth token`, `op`, an env file or a login file. Also when the trace goes
+    into a file, or is switched off before the secret: use two commands;
+  - showing Pi's login files: `auth.json` in Pi's folder, with no folder or behind
+    a variable, `multiprovider-auth.json`, `pi-multi-account-proxy-oauth.json`, and
+    parked copies (`.off`, `.bak`). `jq` may show names, types, dates and labels:
+    `jq keys`, `jq 'map_values({type, expires})'`. An `auth.json` in another named
+    folder is not one of them.
 - **Lets through** `.env.example`/`.sample`/`.template`; output reduced to names, a
   count or a hash; `op` output into a variable, file or other command; `op run`;
   searching code for `process.env`; such commands as mere text.
@@ -108,8 +122,11 @@ GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
 
 - Plain passwords, and tokens of other services, read in a way the list misses:
   `bash -c`, `eval`, `ssh host '...'`, Python or Node, a copy of the file, a file
-  name in a variable or a glob (`cat .e*`), `cp .env /dev/stdout`, `set -x`,
-  process lists, container or cluster inspection.
+  name in a variable or a glob (`cat .e*`), `cp .env /dev/stdout`, a
+  script that switches `set -x` on itself, process lists, container or cluster inspection.
+- Pi's login files read by Python or Node, or found by a folder-wide search.
+  Anthropic tokens are masked then, the Codex ones are not. Codex's and Claude
+  Code's own login files are not covered.
 - Encoded or reversed secrets; AWS secret access keys and temporary (`ASIA…`)
   ids; a token glued to a `_` or `-` before it.
 - **A folder search that hides file names (`-h`, `cut` and the like) can still

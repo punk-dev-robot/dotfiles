@@ -20,6 +20,13 @@ export const pem = () => {
   return `-----BEGIN ${word}-----\n${body}\n-----END ${word}-----`;
 };
 
+// The shape of Pi's auth.json.
+export const loginFile = (token) =>
+  JSON.stringify({
+    anthropic: { type: "oauth", access: token, refresh: `r-${token}`, expires: 1800000000000 },
+    "openai-codex": { type: "oauth", access: `c-${token}`, refresh: `d-${token}`, expires: 1800000000000, accountId: "made-up" },
+  });
+
 export const madeUpMask = () => `[REDACTED:ops:${rand(8)}]`;
 
 export function cases() {

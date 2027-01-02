@@ -479,6 +479,17 @@ export function isEnvPath(p: string): boolean {
   return base.startsWith(".env") && !/^\.(envoy|environment)|(\.(example|sample|template|[cm]?[jt]sx?|py|md)|\*(example|sample|template))$/.test(base);
 }
 
+// Pi's own logins and the parked copies beside them (`.off`, `.bak`). `auth.json`
+// is also a common name in projects (translations), so with a folder in front it
+// counts only in Pi's, or when a variable or glob hides which folder it is.
+export function isLoginPath(p: string): boolean {
+  const base = p.split("/").pop()!;
+  if (/^(multiprovider-auth|pi-multi-account-proxy-oauth)\.json(?!\.lock)/.test(base)) return true;
+  if (!/^auth\.json(?!\.lock)([.~*-]|$)/.test(base)) return false;
+  const dir = p.slice(0, -base.length);
+  return !dir || dir === "./" || /[$*]|(^|\/)(\.pi|pi\/agent|agent)\//.test(dir);
+}
+
 export function isSecretName(name: string): boolean {
   if (/_(PATH|FILE|DIR|NAME|LEN|COUNT|ID|URL|URI|ARN|CHECK)$/i.test(name) || /^keys?$/.test(name)) return false;
   if (/^(issue|cache|sort|primary|foreign|partition|project|idempotency)_?key$/i.test(name)) return false;
@@ -570,6 +581,7 @@ function split(args: Word[], valued: string[]) {
   return { flags, values, operands };
 }
 
+const GH_VALUED = ["-h", "--hostname", "-u", "--user"];
 const VALUED: Record<string, string[]> = {
   grep: ["-e", "-f", "-m", "-A", "-B", "-C", "-d", "-D", "--include", "--exclude", "--exclude-dir", "--exclude-from"],
   rg: ["-e", "-f", "-m", "-A", "-B", "-C", "-g", "-t", "-T", "-M", "-E", "-j", "-d", "-r", "--glob", "--iglob", "--type", "--type-not"],
@@ -593,6 +605,76 @@ const NAMES_ONLY_GREP = new RegExp(String.raw`^\^(?:\(export (?:[+*])?\)\?|expor
 
 const NAMES_ONLY_JQ =
   /^\s*(?:(?:\.[\w.[\]]*)?\s*\|\s*)?(?:keys(?:_unsorted)?(?:\[\])?|length)\s*$|^\s*\.[\w.[\]]*\.(?:label|title|name|id)\s*$/;
+
+// A jq program whose output holds only names, types, dates and the like. Agents look
+// at Pi's login files that way: `to_entries[]|"\(.key) \(.value|keys|join(","))"`.
+// What it does not understand counts as showing values.
+const PLAIN_FIELD =
+  /^(?:\.[\w.?()[\]]*)?\.(?:key|type|expires|label|name|id|providerId|modelId|enabled|authKind|priority|weight|createdAt|updatedAt|policy|affinity|includeUpstream|version|scheduler)$/;
+
+// The text cut at a separator, but not inside brackets.
+function cutAt(s: string, separator: RegExp): string[] {
+  const parts = [""];
+  let depth = 0;
+  for (const c of s) {
+    if ("([{".includes(c)) depth++;
+    if (")]}".includes(c)) depth--;
+    if (!depth && separator.test(c)) parts.push("");
+    else parts[parts.length - 1] += c;
+  }
+  return parts.map((p) => p.trim());
+}
+
+// Strings become `(0)`, with what they interpolate: "a \(.key)" is `(0,(.key))`.
+function withoutStrings(program: string): string {
+  let i = 0;
+  const code = (nested: boolean): string => {
+    let out = "";
+    for (let depth = 0; i < program.length; i++) {
+      const c = program[i];
+      if (c === '"') {
+        out += "(0";
+        for (i++; i < program.length && program[i] !== '"'; i++) {
+          if (program[i] !== "\\") continue;
+          if (program[++i] !== "(") continue;
+          i++;
+          out += `,(${code(true)})`;
+        }
+        out += ")";
+        continue;
+      }
+      if (c === "(") depth++;
+      if (c === ")" && depth-- === 0 && nested) return out;
+      out += c;
+    }
+    return out;
+  };
+  return code(false);
+}
+
+function jqNamesOnly(program: string): boolean {
+  // Once a stage gives only names, the later ones have nothing else to show.
+  const pipe = (s: string): boolean => cutAt(s, /\|/).some(stage);
+  const stage = (s: string): boolean => {
+    for (const separator of [/,/, /[+\/]/]) {
+      const parts = cutAt(s, separator).filter(Boolean);
+      if (parts.length > 1) return parts.every(stage);
+    }
+    const one = s.trim().replace(/(\[\]|\?)+$/, "");
+    if (/^(\d+|keys|keys_unsorted|length|type|paths|has\([^()]*(\(0\))?\))$/.test(one) || PLAIN_FIELD.test(one)) return true;
+    const inner = /^(?:map|map_values)?\(([\s\S]*)\)$|^\[([\s\S]+)\]$/.exec(one);
+    if (inner) return pipe(inner[1] ?? inner[2]);
+    if (!/^\{[\s\S]*\}$/.test(one)) return false;
+    return cutAt(one.slice(1, -1), /,/).every((entry) => {
+      const [name, ...value] = cutAt(entry, /:/);
+      if (name.startsWith("(") && !stage(name)) return false;
+      return value.length ? pipe(value.join(":")) : PLAIN_FIELD.test(`.${name}`);
+    });
+  };
+  const code = withoutStrings(program);
+  // Variables, definitions, other inputs and assignments could bring values back.
+  return !/\$|\b(def|input|inputs|env|getpath)\b|(?<![=!<>])=(?!=)/.test(code) && pipe(code);
+}
 
 // True when the command's output holds names, counts or hashes, not values.
 function reduces(name: string, args: Word[]): boolean {
@@ -626,7 +708,10 @@ function reduces(name: string, args: Word[]): boolean {
     if (/^\s*END\s*\{\s*print\s+NR\s*\}\s*$/.test(program)) return true;
     return value("-F") === "=" && /^\s*(!?\/[^\/]*\/\s*)?\{\s*print\s+\$1\s*\}\s*$/.test(program);
   }
-  if (name === "jq") return NAMES_ONLY_JQ.test((operands[0] ?? "").replace(/^\s*\[(.*)\]\s*$/s, "$1"));
+  if (name === "jq") {
+    const program = operands[0] ?? "";
+    return NAMES_ONLY_JQ.test(program.replace(/^\s*\[(.*)\]\s*$/s, "$1")) || jqNamesOnly(program);
+  }
   return false;
 }
 
@@ -658,6 +743,15 @@ const envFileHint = (path: string) =>
 const quote = (s: string): string =>
   s.includes("$()") ? quote(s.replace(/^[\s\S]*\$\(\)/, "<folder>")) : /^[\w./~*?-]+$/.test(s) ? s : /^[\w./~${}-]+$/.test(s) ? `"${s}"` : `'${s.replaceAll("'", `'\\''`)}'`;
 const envFile = (program: string, path: string): Finding => ({ rule: "env-file", program, hint: envFileHint(path) });
+const loginFile = (program: string, path: string): Finding => {
+  const p = quote(path);
+  return { rule: "login-file", program, hint: `the providers: jq keys ${p} ; their field names: jq 'map_values(keys)' ${p} ; type and expiry: jq 'map_values({type, expires})' ${p} ; is it there: ls -l ${p}` };
+};
+// The finding for the first of these files that holds secrets, or null.
+function secretFile(program: string, paths: string[]): Finding | null {
+  const hit = paths.find((p) => isEnvPath(p) || isLoginPath(p));
+  return hit === undefined ? null : isEnvPath(hit) ? envFile(program, hit) : loginFile(program, hit);
+}
 const envDump = (program: string): Finding => ({ rule: "env-dump", program, hint: "names only: compgen -e" });
 const secretVar = (program: string, name: string): Finding => ({
   rule: "secret-var",
@@ -708,7 +802,7 @@ function source(cmd: Cmd, name: string, args: Word[], earlier: Cmd[], later: () 
   }
 
   // `$(< file)` prints the file like cat.
-  if (!cmd.words.length && inputs.some(isEnvPath)) return envFile("cat", inputs.find(isEnvPath)!);
+  if (!cmd.words.length && secretFile("cat", inputs)) return secretFile("cat", inputs);
 
   if (name === "env") return envDump(name);
   if (name === "printenv") {
@@ -750,6 +844,12 @@ function source(cmd: Cmd, name: string, args: Word[], earlier: Cmd[], later: () 
     return { rule: "op-output", program: name, hint: `a length or hash: op read 'op://<vault>/<item>/<field>' | wc -c (or | sha256sum); to use it: VALUE="$(op read ...)" or op run -- <command>` };
   }
 
+  if (name === "gh") {
+    const { operands, flags } = split(args, GH_VALUED);
+    if (operands[0] !== "auth" || operands[1] !== "token" || flags.includes("--help")) return null;
+    return { rule: "gh-token", program: name, hint: `hand it on without showing it: GH_TOKEN="$(gh auth token --user <name>)" <command> ; is there a login: gh auth token >/dev/null && echo yes` };
+  }
+
   if (name === "git") {
     const { operands, flags } = split(args, ["-C", "-c", "--git-dir", "--work-tree", "--grep", "-S", "-G", "--author"]);
     const sub = operands[0];
@@ -774,8 +874,7 @@ function source(cmd: Cmd, name: string, args: Word[], earlier: Cmd[], later: () 
     if (exec < 0 || !PRINTERS.has(baseName(plain[exec + 1] ?? ""))) return null;
     const inner = args.slice(exec + 2);
     if (reduces(baseName(plain[exec + 1]), inner)) return null;
-    const hit = named(args.slice(0, exec)).find(isEnvPath);
-    return hit ? envFile(name, hit) : null;
+    return secretFile(name, named(args.slice(0, exec)));
   }
 
   if (name === "xargs") {
@@ -784,13 +883,12 @@ function source(cmd: Cmd, name: string, args: Word[], earlier: Cmd[], later: () 
     // Without a command, or with echo, xargs prints what it reads.
     if (inner === undefined || /^(echo|printf)$/.test(inner)) {
       if (inputs.some(environ)) return envDump(name);
-      const read = [...values.filter(([o]) => o === "-a" || o === "--arg-file").map(([, v]) => v), ...inputs].find(isEnvPath);
-      return read ? envFile(name, read) : null;
+      const read = [...values.filter(([o]) => o === "-a" || o === "--arg-file").map(([, v]) => v), ...inputs];
+      return secretFile(name, read);
     }
     if (!PRINTERS.has(baseName(inner))) return null;
     if (reduces(baseName(inner), args.slice(plain.indexOf(inner) + 1))) return null;
-    const hit = [...earlier, cmd].flatMap((c) => named(c.words)).find(isEnvPath);
-    return hit ? envFile(name, hit) : null;
+    return secretFile(name, [...earlier, cmd].flatMap((c) => named(c.words)));
   }
 
   if (!PRINTERS.has(name) && name !== "tee") return null;
@@ -807,8 +905,7 @@ function source(cmd: Cmd, name: string, args: Word[], earlier: Cmd[], later: () 
   if (GREPS.has(name) && flags.includes("--files")) return null;
   // GNU grep skips even a named file that --exclude matches.
   if (/^[ef]?grep$/.test(name) && values.some(([o, v]) => o === "--exclude" && /^\*?\.env\*$/.test(v))) files = [];
-  const hit = [...files, ...inputs].find(isEnvPath);
-  return hit ? envFile(name, hit) : null;
+  return secretFile(name, [...files, ...inputs]);
 }
 
 function analyze(list: List, visible: boolean): Finding | null {
@@ -829,7 +926,7 @@ function analyze(list: List, visible: boolean): Finding | null {
       const words = [...cmd.words.map((w) => [w, false] as const), ...cmd.redirs.map((r) => [r.target, r.op.startsWith("<")] as const)];
       for (const [w, input] of words) {
         for (const sub of w.subs) {
-          const found = analyze(sub.list, shown && (printsArgs || (prints && (input || sub.process))));
+          const found = analyze(sub.list, shown && ((printsArgs && args.includes(w)) || (prints && (input || sub.process))));
           if (found) return found;
         }
       }
@@ -845,9 +942,55 @@ function analyze(list: List, visible: boolean): Finding | null {
   return null;
 }
 
+// Every command in a list, also in groups and substitutions.
+const commandsIn = (list: List): Cmd[] =>
+  list.flat().flatMap((c) => [
+    c,
+    ...(c.group ? commandsIn(c.group) : []),
+    ...[...c.words, ...c.redirs.map((r) => r.target)].flatMap((w) => w.subs.flatMap((s) => commandsIn(s.list))),
+  ]);
+
+// `set -x`, `bash -x`, `sh -eux`, `set -o xtrace`: the shell then prints every
+// command with its values filled in.
+function traces(cmd: Cmd): string | null {
+  const { name, args } = unwrap(cmd.words);
+  if (name !== "set" && !/^(ba|z|da|k)?sh$/.test(name)) return null;
+  for (let i = 0; i < args.length && /^[-+]./.test(args[i].v) && args[i].v !== "--"; i++) {
+    const a = args[i].v;
+    if (/^-[a-zA-Z]*x/.test(a)) return name;
+    if (/^[-+][a-zA-Z]*[oO]$/.test(a) && args[++i]?.v === "xtrace" && a[0] === "-") return name;
+  }
+  return null;
+}
+
+// Does the text use a secret? Read as text, because what a trace prints may stand
+// in quotes: `bash -xc '...'`. Not `${#X}`, `${X:+set}` or an emptied `X=`.
+function usesSecret(text: string): boolean {
+  if (/\bgh\s+auth\s+token\b|\bop\s+(--\S+\s+)*(read|run|item|inject|document)\b/.test(text)) return true;
+  for (const m of text.matchAll(/\$\{?([A-Za-z_]\w*)(?!\w|:?\+)|(?<![\w$])([A-Za-z_]\w*)\+?=(?![\s;&|)]|$|""|'')/g))
+    if (isSecretName(m[1] ?? m[2])) return true;
+  return text.split(/[\s"'`;|&()<>]+/).some((w) => isEnvPath(w) || isLoginPath(w));
+}
+
+// What prints a secret wherever its standard output goes.
+function printsAnyway(cmds: Cmd[], command: string): Finding | null {
+  for (const cmd of cmds) {
+    const { name, args } = unwrap(cmd.words);
+    if (name === "gh") {
+      const { operands, flags } = split(args, GH_VALUED);
+      if (operands[0] === "auth" && operands[1] === "status" && flags.some((f) => /^(-[a-z]*t|--show-token(=true)?)$/.test(f)))
+        return { rule: "gh-token", program: name, hint: "the accounts without their tokens: gh auth status" };
+    }
+    const tracer = traces(cmd);
+    if (tracer && usesSecret(command))
+      return { rule: "shell-trace", program: tracer, hint: "run it without the trace (echo a step's name to follow it), or trace, in a command of its own, only the part that uses no secret" };
+  }
+  return null;
+}
+
 export function checkCommand(command: string): Finding | null {
   for (const list of readings(command)) {
-    const found = analyze(list, true);
+    const found = analyze(list, true) ?? printsAnyway(commandsIn(list), command);
     if (found) return found;
   }
   return null;
@@ -885,8 +1028,7 @@ export function checkToolCall(tool: string, input: any): Finding | null {
   }
   const paths: unknown[] =
     tool === "read" ? [input?.path] : GREP_TOOLS.has(tool) ? [input?.path, input?.glob] : CONTEXT_TOOLS.test(tool) ? [input?.path, input?.file] : [];
-  const hit = paths.find((p): p is string => typeof p === "string" && isEnvPath(p.replace(/^@/, "")));
-  return hit ? envFile(tool, hit.replace(/^@/, "")) : null;
+  return secretFile(tool, paths.filter((p): p is string => typeof p === "string").map((p) => p.replace(/^@/, "")));
 }
 
 // A program name that is safe to count: never a path, file name or argument.
@@ -999,6 +1141,9 @@ const RULES: Record<string, string> = {
   "env-dump": "this would print every environment variable, secrets included",
   "secret-var": "this would print the value of a variable named like a key, token, secret or password",
   "op-output": "this would print a 1Password secret",
+  "gh-token": "this would print a GitHub token",
+  "shell-trace": "a shell trace (set -x, bash -x) prints every command with its values filled in, and this one uses a secret",
+  "login-file": "this would print the tokens in one of Pi's login files",
   "mask-write": "the text holds a mask ([REDACTED:...]) in place of a real value, and writing it would destroy that value",
 };
 
