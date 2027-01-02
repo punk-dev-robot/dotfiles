@@ -10,4 +10,5 @@ Commands assume the variables and boxes from [Launch](../SKILL.md#launch).
 | `config/custom/claude`, `config/shared/claude`, `config/custom/tessl` | [claude-tessl](claude-tessl.md) |
 | a pinned package, first of all the `pi-otel` fork | [packages](packages.md) |
 | `config/omarchy`, `config/mac`, `etc/`, `system/`, launch agents | [system](system.md) |
+| `config/custom/vicinae` | [system](system.md#vicinae) |
 | docs only | read the changed page; run every command it gives, in the box |

@@ -8,6 +8,10 @@
   "theme": { "light": { "name": "omarchy" }, "dark": { "name": "omarchy" } },
 {{/if}}
   "providers": {
+{{#if is_omarchy}}
+    // File search is not used; its indexer wrote ~100 GB a day to the SSD. false stops it (Search Files stops working too)
+    "files": { "preferences": { "autoIndexing": false } },
+{{/if}}
     "@khasbilegt/store.raycast.1password": {
       "preferences": {
         "closeWindowAfterCopying": true,
